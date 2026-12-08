@@ -1,5 +1,26 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <!-- Màu chủ đạo Xanh Navy -->
+    <color name="navy_primary">#1E3A5F</color>
+    <color name="navy_dark">#152A45</color>
+    <color name="navy_light">#2C5282</color>
+
+    <!-- Màu nền & thẻ -->
+    <color name="bg_screen">#F4F6F9</color>
+    <color name="white">#FFFFFF</color>
+    <color name="black">#000000</color>
+    <color name="card_stroke">#E2E8F0</color>
+
+    <!-- Màu chữ -->
+    <color name="text_primary">#1A202C</color>
+    <color name="text_secondary">#64748B</color>
+    <color name="text_hint">#94A3B8</color>
+
+    <!-- Màu trạng thái (Đã dạy / Chờ chấm / Cảnh báo) -->
+    <color name="status_success">#16A34A</color>
+    <color name="status_success_bg">#DCFCE7</color>
+    <color name="status_warning">#D97706</color>
+    <color name="status_warning_bg">#FEF3C7</color>
+    <color name="status_danger">#DC2626</color>
+    <color name="status_danger_bg">#FEE2E2</color>
 </resources>
