@@ -121,17 +121,41 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("phone", tutor.getPhone());
         values.put("subject", tutor.getSubject());
 
-        Tutor existing = getTutorByUid(tutor.getFirebase_uid());
-        if (existing != null) {
+        Tutor existingByUid = getTutorByUid(tutor.getFirebase_uid());
+        if (existingByUid != null) {
             db.update(TABLE_TUTOR, values, "firebase_uid = ?", new String[]{tutor.getFirebase_uid()});
-            return existing.getTutor_id();
+            return existingByUid.getTutor_id();
         }
+
+        // Kiểm tra nếu email đã tồn tại với UID khác (tránh vi phạm UNIQUE constraint)
+        Tutor existingByEmail = getTutorByEmail(tutor.getEmail());
+        if (existingByEmail != null && existingByEmail.getFirebase_uid() != null
+                && !existingByEmail.getFirebase_uid().equals(tutor.getFirebase_uid())) {
+            return -1;
+        }
+
         return db.insert(TABLE_TUTOR, null, values);
     }
 
     public Tutor getTutorByUid(String firebaseUid) {
+        if (firebaseUid == null) return null;
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_TUTOR + " WHERE firebase_uid = ?", new String[]{firebaseUid});
+        Tutor tutor = null;
+        if (cursor.moveToFirst()) {
+            tutor = new Tutor(
+                    cursor.getInt(0), cursor.getString(1), cursor.getString(2),
+                    cursor.getString(3), cursor.getString(4), cursor.getString(5)
+            );
+        }
+        cursor.close();
+        return tutor;
+    }
+
+    public Tutor getTutorByEmail(String email) {
+        if (email == null) return null;
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_TUTOR + " WHERE email = ?", new String[]{email});
         Tutor tutor = null;
         if (cursor.moveToFirst()) {
             tutor = new Tutor(
