@@ -1,5 +1,8 @@
 package com.example.giasumate.fragment;
 
+import android.content.Context;
+import android.net.ConnectivityManager;
+import android.net.NetworkCapabilities;
 import android.os.Bundle;
 import android.util.Log;
 import android.view.LayoutInflater;
@@ -101,6 +104,33 @@ public class DashboardFragment extends Fragment {
         return view;
     }
 
+    private boolean isInternetAvailable() {
+        Context context = getContext();
+        if (context == null) {
+            return false;
+        }
+
+        ConnectivityManager manager =
+                (ConnectivityManager) context.getSystemService(
+                        Context.CONNECTIVITY_SERVICE
+                );
+
+        if (manager == null || manager.getActiveNetwork() == null) {
+            return false;
+        }
+
+        NetworkCapabilities capabilities =
+                manager.getNetworkCapabilities(manager.getActiveNetwork());
+
+        return capabilities != null
+                && capabilities.hasCapability(
+                NetworkCapabilities.NET_CAPABILITY_INTERNET
+        )
+                && capabilities.hasCapability(
+                NetworkCapabilities.NET_CAPABILITY_VALIDATED
+        );
+    }
+
     private void performSafeSync() {
         FirebaseUser currentUser = firebaseAuth.getCurrentUser();
         if (currentUser == null || databaseHelper == null) {
@@ -114,6 +144,17 @@ public class DashboardFragment extends Fragment {
         if (tutor == null || !currentUser.getUid().equals(tutor.getFirebase_uid())) {
             if (getContext() != null) {
                 Toast.makeText(getContext(), "Xung đột thông tin gia sư trên thiết bị. Đã dừng đồng bộ.", Toast.LENGTH_LONG).show();
+            }
+            return;
+        }
+
+        if (!isInternetAvailable()) {
+            if (getContext() != null) {
+                Toast.makeText(
+                        getContext(),
+                        "Không có kết nối Internet. Vui lòng kiểm tra mạng và thử lại.",
+                        Toast.LENGTH_LONG
+                ).show();
             }
             return;
         }
