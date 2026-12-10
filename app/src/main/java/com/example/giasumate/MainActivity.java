@@ -1,18 +1,17 @@
-
 package com.example.giasumate;
 
 import android.content.Intent;
 import android.os.Bundle;
-import android.view.Gravity;
-import android.widget.Button;
-import android.widget.LinearLayout;
-import android.widget.TextView;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
 
 import com.example.giasumate.activity.LoginActivity;
 import com.example.giasumate.database.DatabaseHelper;
+import com.example.giasumate.fragment.DashboardFragment;
+import com.example.giasumate.fragment.PlaceholderFragment;
 import com.example.giasumate.model.Tutor;
+import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 
@@ -26,8 +25,7 @@ public class MainActivity extends AppCompatActivity {
 
         firebaseAuth = FirebaseAuth.getInstance();
 
-        FirebaseUser currentUser =
-                firebaseAuth.getCurrentUser();
+        FirebaseUser currentUser = firebaseAuth.getCurrentUser();
 
         // Chặn người chưa đăng nhập
         if (currentUser == null) {
@@ -37,59 +35,70 @@ public class MainActivity extends AppCompatActivity {
 
         DatabaseHelper db = new DatabaseHelper(this);
 
-        Tutor tutor = db.getTutorByUid(
-                currentUser.getUid()
-        );
+        Tutor tutor = db.getTutorByUid(currentUser.getUid());
 
         if (tutor == null) {
             goToLogin();
             return;
         }
 
-        // Đây chỉ là màn hình kiểm thử GSM-03
-        LinearLayout layout = new LinearLayout(this);
+        setContentView(R.layout.activity_main);
 
-        layout.setOrientation(
-                LinearLayout.VERTICAL
-        );
+        BottomNavigationView bottomNav = findViewById(R.id.bottom_navigation);
 
-        layout.setPadding(32, 80, 32, 32);
-        layout.setGravity(Gravity.CENTER);
+        bottomNav.setOnItemSelectedListener(item -> {
+            Fragment selectedFragment = null;
+            int itemId = item.getItemId();
 
-        TextView title = new TextView(this);
-        title.setText("GiaSư Mate");
-        title.setTextSize(28);
-        title.setGravity(Gravity.CENTER);
+            if (itemId == R.id.nav_home) {
+                selectedFragment = new DashboardFragment();
+            } else if (itemId == R.id.nav_students) {
+                selectedFragment = PlaceholderFragment.newInstance(
+                        "Quản lý Học sinh",
+                        "Tính năng đang được phát triển theo kế hoạch GSM-05.",
+                        R.drawable.ic_nav_student
+                );
+            } else if (itemId == R.id.nav_schedule) {
+                selectedFragment = PlaceholderFragment.newInstance(
+                        "Quản lý Lịch dạy",
+                        "Tính năng đang được phát triển theo kế hoạch GSM-06.",
+                        R.drawable.ic_nav_calendar
+                );
+            } else if (itemId == R.id.nav_homework) {
+                selectedFragment = PlaceholderFragment.newInstance(
+                        "Quản lý Bài tập",
+                        "Tính năng đang được phát triển theo kế hoạch GSM-07.",
+                        R.drawable.ic_nav_homework
+                );
+            } else if (itemId == R.id.nav_tuition) {
+                selectedFragment = PlaceholderFragment.newInstance(
+                        "Quản lý Học phí",
+                        "Tính năng đang được phát triển theo kế hoạch GSM-08.",
+                        R.drawable.ic_nav_tuition
+                );
+            }
 
-        TextView message = new TextView(this);
-        message.setText(
-                "Đăng nhập thành công!\nXin chào, "
-                        + tutor.getFullName()
-        );
-        message.setTextSize(18);
-        message.setGravity(Gravity.CENTER);
+            if (selectedFragment != null) {
+                getSupportFragmentManager()
+                        .beginTransaction()
+                        .replace(R.id.fragment_container, selectedFragment)
+                        .commit();
+                return true;
+            }
 
-        Button logoutButton = new Button(this);
-        logoutButton.setText("Đăng xuất");
+            return false;
+        });
 
-        layout.addView(title);
-        layout.addView(message);
-        layout.addView(logoutButton);
-
-        setContentView(layout);
-
-        logoutButton.setOnClickListener(
-                v -> logout()
-        );
+        // Đặt trang chủ mặc định ban đầu
+        if (savedInstanceState == null) {
+            bottomNav.setSelectedItemId(R.id.nav_home);
+        }
     }
 
-    private void logout() {
+    public void logout() {
         firebaseAuth.signOut();
 
-        getSharedPreferences(
-                "GiaSuMateSession",
-                MODE_PRIVATE
-        )
+        getSharedPreferences("GiaSuMateSession", MODE_PRIVATE)
                 .edit()
                 .clear()
                 .apply();
@@ -98,16 +107,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void goToLogin() {
-        Intent intent = new Intent(
-                this,
-                LoginActivity.class
-        );
-
-        intent.setFlags(
-                Intent.FLAG_ACTIVITY_NEW_TASK |
-                        Intent.FLAG_ACTIVITY_CLEAR_TASK
-        );
-
+        Intent intent = new Intent(this, LoginActivity.class);
+        intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         startActivity(intent);
         finish();
     }
