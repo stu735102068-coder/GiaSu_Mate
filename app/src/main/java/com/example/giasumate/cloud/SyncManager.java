@@ -15,6 +15,7 @@ import com.google.firebase.database.FirebaseDatabase;
 import com.google.firebase.database.ValueEventListener;
 
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 public class SyncManager {
@@ -39,13 +40,20 @@ public class SyncManager {
 
     // 1. Đồng bộ profile gia sư lên node GiaSuMate/{firebase_uid}/profile
     public void syncTutorProfile(Tutor tutor) {
-        if (tutor == null || tutor.getFirebase_uid() == null) return;
+        syncTutorProfile(tutor, null);
+    }
+
+    public void syncTutorProfile(Tutor tutor, DatabaseReference.CompletionListener listener) {
+        if (tutor == null || tutor.getFirebase_uid() == null) {
+            if (listener != null) listener.onComplete(DatabaseError.fromException(new IllegalArgumentException("Profile invalid")), rootRef);
+            return;
+        }
         Map<String, Object> profileMap = new HashMap<>();
         profileMap.put("fullName", tutor.getFullName());
         profileMap.put("email", tutor.getEmail());
         profileMap.put("phone", tutor.getPhone());
         profileMap.put("subject", tutor.getSubject());
-        getTutorNode(tutor.getFirebase_uid()).child("profile").setValue(profileMap);
+        getTutorNode(tutor.getFirebase_uid()).child("profile").setValue(profileMap, listener);
     }
 
     // 2. Đồng bộ / Xóa Student
@@ -177,5 +185,163 @@ public class SyncManager {
                 if (callback != null) callback.onComplete(false, error.getMessage());
             }
         });
+    }
+
+    // 8. Đẩy dữ liệu an toàn cho một thiết bị cá nhân (GSM-04 Stage 3)
+    public void pushSingleTutorDataSafe(String firebaseUid, int tutorId, SyncCallback callback) {
+        if (firebaseUid == null || tutorId <= 0) {
+            if (callback != null) callback.onComplete(false, "UID hoặc thông tin gia sư không hợp lệ.");
+            return;
+        }
+
+        // Bước 1: Đọc toàn bộ snapshot dưới Cloud trước để phát hiện xung đột
+        getTutorNode(firebaseUid).addListenerForSingleValueEvent(new ValueEventListener() {
+            @Override
+            public void onDataChange(@NonNull DataSnapshot snapshot) {
+                Tutor localTutor = dbHelper.getTutorByUid(firebaseUid);
+                List<Student> localStudents = dbHelper.getStudentsByTutor(tutorId);
+                List<Session> localSessions = dbHelper.getSessionsByTutor(tutorId);
+                List<Homework> localHomeworks = dbHelper.getHomeworksByTutor(tutorId);
+                List<Tuition> localTuitions = dbHelper.getTuitionsByTutor(tutorId);
+
+                // 1. Kiểm tra xung đột Profile
+                DataSnapshot cloudProfile = snapshot.child("profile");
+                if (cloudProfile.exists() && localTutor != null) {
+                    String cloudName = cloudProfile.child("fullName").getValue(String.class);
+                    String cloudEmail = cloudProfile.child("email").getValue(String.class);
+                    if ((cloudName != null && !cloudName.equals(localTutor.getFullName())) ||
+                            (cloudEmail != null && !cloudEmail.equals(localTutor.getEmail()))) {
+                        if (callback != null) callback.onComplete(false, "Phát hiện xung đột hồ sơ gia sư trên Cloud. Đã dừng đồng bộ.");
+                        return;
+                    }
+                }
+
+                // 2. Kiểm tra xung đột Student
+                DataSnapshot cloudStudents = snapshot.child("students");
+                for (DataSnapshot item : cloudStudents.getChildren()) {
+                    Student cs = item.getValue(Student.class);
+                    if (cs != null) {
+                        for (Student ls : localStudents) {
+                            if (ls.getStudent_id() == cs.getStudent_id()) {
+                                if (!isEqual(ls.getFullName(), cs.getFullName()) ||
+                                        !isEqual(ls.getParentPhone(), cs.getParentPhone()) ||
+                                        !isEqual(ls.getGradeSubject(), cs.getGradeSubject())) {
+                                    if (callback != null) callback.onComplete(false, "Phát hiện xung đột dữ liệu Học sinh trên Cloud. Đã dừng đồng bộ.");
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 3. Kiểm tra xung đột Session
+                DataSnapshot cloudSessions = snapshot.child("sessions");
+                for (DataSnapshot item : cloudSessions.getChildren()) {
+                    Session cses = item.getValue(Session.class);
+                    if (cses != null) {
+                        for (Session lses : localSessions) {
+                            if (lses.getSession_id() == cses.getSession_id()) {
+                                if (!isEqual(lses.getSessionDate(), cses.getSessionDate()) ||
+                                        !isEqual(lses.getStartTime(), cses.getStartTime()) ||
+                                        !isEqual(lses.getStatus(), cses.getStatus())) {
+                                    if (callback != null) callback.onComplete(false, "Phát hiện xung đột dữ liệu Lịch dạy trên Cloud. Đã dừng đồng bộ.");
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 4. Kiểm tra xung đột Homework
+                DataSnapshot cloudHomeworks = snapshot.child("homeworks");
+                for (DataSnapshot item : cloudHomeworks.getChildren()) {
+                    Homework chw = item.getValue(Homework.class);
+                    if (chw != null) {
+                        for (Homework lhw : localHomeworks) {
+                            if (lhw.getHomework_id() == chw.getHomework_id()) {
+                                if (!isEqual(lhw.getTitle(), chw.getTitle()) ||
+                                        !isEqual(lhw.getDeadline(), chw.getDeadline()) ||
+                                        !isEqual(lhw.getStatus(), chw.getStatus())) {
+                                    if (callback != null) callback.onComplete(false, "Phát hiện xung đột dữ liệu Bài tập trên Cloud. Đã dừng đồng bộ.");
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // 5. Kiểm tra xung đột Tuition
+                DataSnapshot cloudTuitions = snapshot.child("tuitions");
+                for (DataSnapshot item : cloudTuitions.getChildren()) {
+                    Tuition ct = item.getValue(Tuition.class);
+                    if (ct != null) {
+                        for (Tuition lt : localTuitions) {
+                            if (lt.getTuition_id() == ct.getTuition_id()) {
+                                if (!isEqual(lt.getMonthYear(), ct.getMonthYear()) ||
+                                        lt.getIsPaid() != ct.getIsPaid() ||
+                                        lt.getTotalAmount() != ct.getTotalAmount()) {
+                                    if (callback != null) callback.onComplete(false, "Phát hiện xung đột dữ liệu Học phí trên Cloud. Đã dừng đồng bộ.");
+                                    return;
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Bước 2: Chuẩn bị danh sách tất cả các tác vụ ghi (bao gồm Profile + Entities)
+                int totalTasks = (localTutor != null ? 1 : 0) + localStudents.size() + localSessions.size() + localHomeworks.size() + localTuitions.size();
+
+                if (totalTasks == 0) {
+                    if (callback != null) callback.onComplete(true, "Không có dữ liệu mới cần đồng bộ.");
+                    return;
+                }
+
+                final int[] completedCounter = {0};
+                final boolean[] hasFailed = {false};
+
+                DatabaseReference.CompletionListener completionListener = (error, ref) -> {
+                    if (hasFailed[0]) return;
+
+                    if (error != null) {
+                        hasFailed[0] = true;
+                        if (callback != null) callback.onComplete(false, "Đồng bộ không hoàn tất: " + error.getMessage());
+                        return;
+                    }
+
+                    completedCounter[0]++;
+                    if (completedCounter[0] >= totalTasks) {
+                        if (callback != null) callback.onComplete(true, "Sao lưu dữ liệu lên Firebase thành công!");
+                    }
+                };
+
+                // Thực hiện ghi từng node kèm CompletionListener (kể cả Profile)
+                if (localTutor != null) {
+                    syncTutorProfile(localTutor, completionListener);
+                }
+                for (Student s : localStudents) {
+                    getTutorNode(firebaseUid).child("students").child(String.valueOf(s.getStudent_id())).setValue(s, completionListener);
+                }
+                for (Session ses : localSessions) {
+                    getTutorNode(firebaseUid).child("sessions").child(String.valueOf(ses.getSession_id())).setValue(ses, completionListener);
+                }
+                for (Homework hw : localHomeworks) {
+                    getTutorNode(firebaseUid).child("homeworks").child(String.valueOf(hw.getHomework_id())).setValue(hw, completionListener);
+                }
+                for (Tuition t : localTuitions) {
+                    getTutorNode(firebaseUid).child("tuitions").child(String.valueOf(t.getTuition_id())).setValue(t, completionListener);
+                }
+            }
+
+            @Override
+            public void onCancelled(@NonNull DatabaseError error) {
+                if (callback != null) callback.onComplete(false, "Lỗi kết nối Firebase: " + error.getMessage());
+            }
+        });
+    }
+
+    private boolean isEqual(String s1, String s2) {
+        if (s1 == null && s2 == null) return true;
+        if (s1 == null || s2 == null) return false;
+        return s1.equals(s2);
     }
 }
