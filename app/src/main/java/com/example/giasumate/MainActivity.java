@@ -9,6 +9,7 @@ import androidx.fragment.app.Fragment;
 import com.example.giasumate.activity.LoginActivity;
 import com.example.giasumate.database.DatabaseHelper;
 import com.example.giasumate.fragment.DashboardFragment;
+import com.example.giasumate.fragment.HomeworkFragment;
 import com.example.giasumate.fragment.PlaceholderFragment;
 import com.example.giasumate.model.Tutor;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -65,11 +66,7 @@ public class MainActivity extends AppCompatActivity {
                         R.drawable.ic_nav_calendar
                 );
             } else if (itemId == R.id.nav_homework) {
-                selectedFragment = PlaceholderFragment.newInstance(
-                        "Quản lý Bài tập",
-                        "Tính năng đang được phát triển theo kế hoạch GSM-07.",
-                        R.drawable.ic_nav_homework
-                );
+                selectedFragment = new HomeworkFragment();
             } else if (itemId == R.id.nav_tuition) {
                 selectedFragment = PlaceholderFragment.newInstance(
                         "Quản lý Học phí",

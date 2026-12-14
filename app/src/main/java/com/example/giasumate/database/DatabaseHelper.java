@@ -18,7 +18,7 @@ import java.util.List;
 public class DatabaseHelper extends SQLiteOpenHelper {
 
     public static final String DATABASE_NAME = "giasumate.db";
-    public static final int DATABASE_VERSION = 1;
+    public static final int DATABASE_VERSION = 2;
 
     // Tên 5 bảng chuẩn hóa (Báo cáo Mục 4.3)
     public static final String TABLE_TUTOR = "Tutor";
@@ -87,6 +87,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 "status TEXT NOT NULL, " +
                 "score REAL, " +
                 "image_uri TEXT, " +
+                "feedback TEXT, " +
+                "reference_link TEXT, " +
+                "assignment_key TEXT, " +
+                "attachment_uri TEXT, " +
+                "submitted_at TEXT, " +
                 "FOREIGN KEY(student_id) REFERENCES " + TABLE_STUDENT + "(student_id) ON DELETE CASCADE)");
 
         // 5. Bảng Tuition
@@ -103,6 +108,15 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion == 1 && newVersion >= 2) {
+            db.execSQL("ALTER TABLE " + TABLE_HOMEWORK + " ADD COLUMN feedback TEXT");
+            db.execSQL("ALTER TABLE " + TABLE_HOMEWORK + " ADD COLUMN reference_link TEXT");
+            db.execSQL("ALTER TABLE " + TABLE_HOMEWORK + " ADD COLUMN assignment_key TEXT");
+            db.execSQL("ALTER TABLE " + TABLE_HOMEWORK + " ADD COLUMN attachment_uri TEXT");
+            db.execSQL("ALTER TABLE " + TABLE_HOMEWORK + " ADD COLUMN submitted_at TEXT");
+            db.execSQL("UPDATE " + TABLE_HOMEWORK + " SET assignment_key = 'hw-' || homework_id");
+            return;
+        }
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_TUITION);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_HOMEWORK);
         db.execSQL("DROP TABLE IF EXISTS " + TABLE_SESSION);
@@ -314,19 +328,74 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("status", hw.getStatus());
         values.put("score", hw.getScore());
         values.put("image_uri", hw.getImageUri());
+        values.put("feedback", hw.getFeedback());
+        values.put("reference_link", hw.getReferenceLink());
+        values.put("assignment_key", hw.getAssignmentKey());
+        values.put("attachment_uri", hw.getAttachmentUri());
+        values.put("submitted_at", hw.getSubmittedAt());
         return db.insertWithOnConflict(TABLE_HOMEWORK, null, values, SQLiteDatabase.CONFLICT_REPLACE);
     }
 
     public int updateHomework(Homework hw) {
         SQLiteDatabase db = this.getWritableDatabase();
         ContentValues values = new ContentValues();
+        values.put("student_id", hw.getStudentId());
         values.put("title", hw.getTitle());
         values.put("description", hw.getDescription());
         values.put("deadline", hw.getDeadline());
         values.put("status", hw.getStatus());
         values.put("score", hw.getScore());
         values.put("image_uri", hw.getImageUri());
+        values.put("feedback", hw.getFeedback());
+        values.put("reference_link", hw.getReferenceLink());
+        values.put("assignment_key", hw.getAssignmentKey());
+        values.put("attachment_uri", hw.getAttachmentUri());
+        values.put("submitted_at", hw.getSubmittedAt());
         return db.update(TABLE_HOMEWORK, values, "homework_id = ?", new String[]{String.valueOf(hw.getHomework_id())});
+    }
+
+    public Homework getHomeworkById(int homeworkId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT * FROM " + TABLE_HOMEWORK + " WHERE homework_id = ?",
+                new String[]{String.valueOf(homeworkId)});
+        Homework hw = null;
+        if (c.moveToFirst()) hw = readHomework(c);
+        c.close();
+        return hw;
+    }
+
+    public List<Homework> getHomeworksByAssignment(int tutorId, String assignmentKey) {
+        List<Homework> list = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT h.* FROM " + TABLE_HOMEWORK + " h INNER JOIN " + TABLE_STUDENT +
+                " st ON h.student_id = st.student_id WHERE st.tutor_id = ? " +
+                "AND COALESCE(h.assignment_key, 'hw-' || h.homework_id) = ? " +
+                "ORDER BY CASE h.status WHEN 'Đã chấm' THEN 0 WHEN 'Chờ chấm' THEN 1 ELSE 2 END, st.full_name ASC";
+        Cursor c = db.rawQuery(query, new String[]{String.valueOf(tutorId), assignmentKey});
+        while (c.moveToNext()) {
+            list.add(readHomework(c));
+        }
+        c.close();
+        return list;
+    }
+
+    private Homework readHomework(Cursor c) {
+        Homework hw = new Homework(
+                c.getInt(c.getColumnIndexOrThrow("homework_id")),
+                c.getInt(c.getColumnIndexOrThrow("student_id")),
+                c.getString(c.getColumnIndexOrThrow("title")),
+                c.getString(c.getColumnIndexOrThrow("description")),
+                c.getString(c.getColumnIndexOrThrow("deadline")),
+                c.getString(c.getColumnIndexOrThrow("status")),
+                c.getDouble(c.getColumnIndexOrThrow("score")),
+                c.getString(c.getColumnIndexOrThrow("image_uri"))
+        );
+        hw.setFeedback(c.getString(c.getColumnIndexOrThrow("feedback")));
+        hw.setReferenceLink(c.getString(c.getColumnIndexOrThrow("reference_link")));
+        hw.setAssignmentKey(c.getString(c.getColumnIndexOrThrow("assignment_key")));
+        hw.setAttachmentUri(c.getString(c.getColumnIndexOrThrow("attachment_uri")));
+        hw.setSubmittedAt(c.getString(c.getColumnIndexOrThrow("submitted_at")));
+        return hw;
     }
 
     public int deleteHomework(int homeworkId) {
@@ -341,10 +410,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
                 " st ON h.student_id = st.student_id WHERE st.tutor_id = ? ORDER BY h.deadline ASC";
         Cursor c = db.rawQuery(query, new String[]{String.valueOf(tutorId)});
         while (c.moveToNext()) {
-            list.add(new Homework(
-                    c.getInt(0), c.getInt(1), c.getString(2), c.getString(3),
-                    c.getString(4), c.getString(5), c.getDouble(6), c.getString(7)
-            ));
+            list.add(readHomework(c));
         }
         c.close();
         return list;
