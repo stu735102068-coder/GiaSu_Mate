@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
 import com.example.giasumate.activity.LoginActivity;
+import com.example.giasumate.activity.StudentListActivity;
 import com.example.giasumate.database.DatabaseHelper;
 import com.example.giasumate.fragment.DashboardFragment;
 import com.example.giasumate.fragment.PlaceholderFragment;
@@ -53,11 +54,8 @@ public class MainActivity extends AppCompatActivity {
             if (itemId == R.id.nav_home) {
                 selectedFragment = new DashboardFragment();
             } else if (itemId == R.id.nav_students) {
-                selectedFragment = PlaceholderFragment.newInstance(
-                        "Quản lý Học sinh",
-                        "Tính năng đang được phát triển theo kế hoạch GSM-05.",
-                        R.drawable.ic_nav_student
-                );
+                startActivity(new Intent(this, StudentListActivity.class));
+                return true;
             } else if (itemId == R.id.nav_schedule) {
                 selectedFragment = PlaceholderFragment.newInstance(
                         "Quản lý Lịch dạy",
