@@ -370,4 +370,43 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         c.close();
         return count;
     }
+    public Tuition getTuitionByStudentAndMonth(int studentId, String monthYear) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.rawQuery(
+                "SELECT * FROM " + TABLE_TUITION + " WHERE student_id = ? AND month_year = ? LIMIT 1",
+                new String[]{String.valueOf(studentId), monthYear}
+        );
+        Tuition t = null;
+        if (c.moveToFirst()) {
+            t = new Tuition(
+                    c.getInt(0), c.getInt(1), c.getString(2), c.getInt(3),
+                    c.getDouble(4), c.getInt(5), c.getString(6)
+            );
+        }
+        c.close();
+        return t;
+    }
+
+    public List<Session> getTaughtSessionsInMonth(int studentId, String monthYear) {
+        List<Session> list = new ArrayList<>();
+        String[] parts = monthYear.split("/");
+        if (parts.length != 2) return list;
+        String prefix = parts[1] + "-" + parts[0]; // YYYY-MM
+
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.rawQuery(
+                "SELECT * FROM " + TABLE_SESSION +
+                        " WHERE student_id = ? AND status = 'Đã dạy' AND session_date LIKE ? " +
+                        "ORDER BY session_date ASC, start_time ASC",
+                new String[]{String.valueOf(studentId), prefix + "%"}
+        );
+        while (c.moveToNext()) {
+            list.add(new Session(
+                    c.getInt(0), c.getInt(1), c.getString(2), c.getString(3),
+                    c.getString(4), c.getString(5), c.getString(6), c.getString(7)
+            ));
+        }
+        c.close();
+        return list;
+    }
 }
