@@ -9,6 +9,11 @@ public class Homework {
     private String status;    // "Chưa nộp", "Chờ chấm", "Đã chấm"
     private double score;
     private String imageUri;
+    private String feedback;
+    private String referenceLink;
+    private String assignmentKey;
+    private String attachmentUri;
+    private String submittedAt;
 
     public Homework() {
     }
@@ -23,6 +28,16 @@ public class Homework {
         this.status = status;
         this.score = score;
         this.imageUri = imageUri;
+    }
+
+    public Homework(Homework other) {
+        this(other.homework_id, other.studentId, other.title, other.description,
+                other.deadline, other.status, other.score, other.imageUri);
+        this.feedback = other.feedback;
+        this.referenceLink = other.referenceLink;
+        this.assignmentKey = other.assignmentKey;
+        this.attachmentUri = other.attachmentUri;
+        this.submittedAt = other.submittedAt;
     }
 
     public int getHomework_id() { return homework_id; }
@@ -48,4 +63,19 @@ public class Homework {
 
     public String getImageUri() { return imageUri; }
     public void setImageUri(String imageUri) { this.imageUri = imageUri; }
+
+    public String getFeedback() { return feedback; }
+    public void setFeedback(String feedback) { this.feedback = feedback; }
+
+    public String getReferenceLink() { return referenceLink; }
+    public void setReferenceLink(String referenceLink) { this.referenceLink = referenceLink; }
+
+    public String getAssignmentKey() { return assignmentKey; }
+    public void setAssignmentKey(String assignmentKey) { this.assignmentKey = assignmentKey; }
+
+    public String getAttachmentUri() { return attachmentUri; }
+    public void setAttachmentUri(String attachmentUri) { this.attachmentUri = attachmentUri; }
+
+    public String getSubmittedAt() { return submittedAt; }
+    public void setSubmittedAt(String submittedAt) { this.submittedAt = submittedAt; }
 }

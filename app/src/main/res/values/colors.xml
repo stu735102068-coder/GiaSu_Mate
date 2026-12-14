@@ -23,4 +23,20 @@
     <color name="status_warning_bg">#FEF3C7</color>
     <color name="status_danger">#DC2626</color>
     <color name="status_danger_bg">#FEE2E2</color>
+
+    <color name="bg_light">#F4F6F9</color>
+    <color name="status_pending">#E67E22</color>
+    <color name="status_submitted">#2980B9</color>
+    <color name="status_graded">#27AE60</color>
+
+    <color name="hw_soft_bg">#EEF2F7</color>
+    <color name="hw_thumb_bg">#DCE6F2</color>
+    <color name="hw_tag_bg">#E8EEF6</color>
+    <color name="hw_pending_bg">#E2E8F0</color>
+    <color name="hw_pending_text">#475569</color>
+    <color name="hw_submitted_bg">#D97706</color>
+    <color name="hw_submitted_text">#1F2937</color>
+    <color name="hw_graded_bg">#2F7A6E</color>
+    <color name="hw_graded_text">#FFFFFF</color>
+    <color name="hw_overlay">#1E293B</color>
 </resources>
