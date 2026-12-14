@@ -1,0 +1,20 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="72dp"
+    android:height="72dp"
+    android:viewportWidth="72"
+    android:viewportHeight="72">
+    <!-- Nền bo góc xanh navy -->
+    <path
+        android:fillColor="#1E3A5F"
+        android:pathData="M16,0h40c8.84,0 16,7.16 16,16v40c0,8.84 -7.16,16 -16,16H16C7.16,72 0,64.84 0,56V16C0,7.16 7.16,0 16,0z" />
+    <!-- Biểu tượng cuốn sách + bookmark màu trắng -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M22,22c0,-2.2 1.8,-4 4,-4h9c3.3,0 6,2.7 6,6v24c-2,-1.2 -4.4,-2 -7,-2h-8c-2.2,0 -4,-1.8 -4,-4V22z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M50,22c0,-2.2 -1.8,-4 -4,-4h-9c-3.3,0 -6,2.7 -6,6v24c2,-1.2 4.4,-2 7,-2h8c2.2,0 4,-1.8 4,-4V22z" />
+    <path
+        android:fillColor="#1E3A5F"
+        android:pathData="M42,18h6v12l-3,-2 -3,2V18z" />
+</vector>

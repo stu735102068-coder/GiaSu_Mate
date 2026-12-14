@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item
+        android:id="@+id/nav_home"
+        android:icon="@drawable/ic_nav_home"
+        android:title="Trang chủ" />
+
+    <item
+        android:id="@+id/nav_students"
+        android:icon="@drawable/ic_nav_student"
+        android:title="Học sinh" />
+
+    <item
+        android:id="@+id/nav_schedule"
+        android:icon="@drawable/ic_nav_calendar"
+        android:title="Lịch dạy" />
+
+    <item
+        android:id="@+id/nav_homework"
+        android:icon="@drawable/ic_nav_homework"
+        android:title="Bài tập" />
+
+    <item
+        android:id="@+id/nav_tuition"
+        android:icon="@drawable/ic_nav_tuition"
+        android:title="Học phí" />
+
+</menu>

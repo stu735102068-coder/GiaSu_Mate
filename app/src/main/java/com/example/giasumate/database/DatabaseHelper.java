@@ -121,17 +121,41 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         values.put("phone", tutor.getPhone());
         values.put("subject", tutor.getSubject());
 
-        Tutor existing = getTutorByUid(tutor.getFirebase_uid());
-        if (existing != null) {
+        Tutor existingByUid = getTutorByUid(tutor.getFirebase_uid());
+        if (existingByUid != null) {
             db.update(TABLE_TUTOR, values, "firebase_uid = ?", new String[]{tutor.getFirebase_uid()});
-            return existing.getTutor_id();
+            return existingByUid.getTutor_id();
         }
+
+        // Kiểm tra nếu email đã tồn tại với UID khác (tránh vi phạm UNIQUE constraint)
+        Tutor existingByEmail = getTutorByEmail(tutor.getEmail());
+        if (existingByEmail != null && existingByEmail.getFirebase_uid() != null
+                && !existingByEmail.getFirebase_uid().equals(tutor.getFirebase_uid())) {
+            return -1;
+        }
+
         return db.insert(TABLE_TUTOR, null, values);
     }
 
     public Tutor getTutorByUid(String firebaseUid) {
+        if (firebaseUid == null) return null;
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_TUTOR + " WHERE firebase_uid = ?", new String[]{firebaseUid});
+        Tutor tutor = null;
+        if (cursor.moveToFirst()) {
+            tutor = new Tutor(
+                    cursor.getInt(0), cursor.getString(1), cursor.getString(2),
+                    cursor.getString(3), cursor.getString(4), cursor.getString(5)
+            );
+        }
+        cursor.close();
+        return tutor;
+    }
+
+    public Tutor getTutorByEmail(String email) {
+        if (email == null) return null;
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT * FROM " + TABLE_TUTOR + " WHERE email = ?", new String[]{email});
         Tutor tutor = null;
         if (cursor.moveToFirst()) {
             tutor = new Tutor(
@@ -369,6 +393,121 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         if (c.moveToFirst()) count = c.getInt(0);
         c.close();
         return count;
+    }
+
+    // ==================== DAO 6: DASHBOARD STATS (GSM-04) ====================
+
+    // 1. Số học sinh đang học theo tutor_id
+    public int getActiveStudentCount(int tutorId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_STUDENT + " WHERE tutor_id = ? AND status = 'Đang học'",
+                new String[]{String.valueOf(tutorId)});
+        int count = 0;
+        if (c.moveToFirst()) count = c.getInt(0);
+        c.close();
+        return count;
+    }
+
+    // 2. Số buổi dạy trong tuần hiện tại (từ thứ Hai đến Chủ nhật)
+    public int getSessionsInWeekCount(int tutorId, String startDate, String endDate) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT COUNT(*) FROM " + TABLE_SESSION + " s INNER JOIN " + TABLE_STUDENT +
+                " st ON s.student_id = st.student_id WHERE st.tutor_id = ? AND s.session_date >= ? AND s.session_date <= ?";
+        Cursor c = db.rawQuery(query, new String[]{String.valueOf(tutorId), startDate, endDate});
+        int count = 0;
+        if (c.moveToFirst()) count = c.getInt(0);
+        c.close();
+        return count;
+    }
+
+    // 3. Số bài tập chờ chấm theo tutor_id
+    public int getHomeworkToGradeCount(int tutorId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT COUNT(*) FROM " + TABLE_HOMEWORK + " h INNER JOIN " + TABLE_STUDENT +
+                " st ON h.student_id = st.student_id WHERE st.tutor_id = ? AND h.status = 'Chờ chấm'";
+        Cursor c = db.rawQuery(query, new String[]{String.valueOf(tutorId)});
+        int count = 0;
+        if (c.moveToFirst()) count = c.getInt(0);
+        c.close();
+        return count;
+    }
+
+    // 4. Tổng học phí chưa thu (is_paid = 0) theo tutor_id
+    public double getUnpaidTuitionTotal(int tutorId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT SUM(t.total_amount) FROM " + TABLE_TUITION + " t INNER JOIN " + TABLE_STUDENT +
+                " st ON t.student_id = st.student_id WHERE st.tutor_id = ? AND t.is_paid = 0";
+        Cursor c = db.rawQuery(query, new String[]{String.valueOf(tutorId)});
+        double total = 0.0;
+        if (c.moveToFirst()) total = c.getDouble(0);
+        c.close();
+        return total;
+    }
+
+    // 5. Thông tin buổi dạy sắp tới nhất của gia sư (chưa kết thúc)
+    public String[] getUpcomingSessionInfo(int tutorId, String todayDate, String currentTime) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT st.full_name, st.grade_subject, s.session_date, s.start_time, s.end_time " +
+                "FROM " + TABLE_SESSION + " s INNER JOIN " + TABLE_STUDENT + " st ON s.student_id = st.student_id " +
+                "WHERE st.tutor_id = ? AND s.status != 'Đã dạy' " +
+                "AND (s.session_date > ? OR (s.session_date = ? AND s.end_time > ?)) " +
+                "ORDER BY s.session_date ASC, s.start_time ASC LIMIT 1";
+        Cursor c = db.rawQuery(query, new String[]{String.valueOf(tutorId), todayDate, todayDate, currentTime});
+        String[] res = null;
+        if (c.moveToFirst()) {
+            res = new String[]{
+                    c.getString(0), // full_name
+                    c.getString(1), // grade_subject
+                    c.getString(2), // session_date
+                    c.getString(3), // start_time
+                    c.getString(4)  // end_time
+            };
+        }
+        c.close();
+        return res;
+    }
+
+    public String[] getUpcomingSessionInfo(int tutorId, String todayDate) {
+        return getUpcomingSessionInfo(tutorId, todayDate, "00:00");
+    }
+
+    // 6. Danh sách công việc hôm nay (buổi dạy hôm nay + bài tập chờ chấm / bài tập đến hạn chưa nộp)
+    public List<String> getTodayTaskList(int tutorId, String todayDate) {
+        List<String> tasks = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        // 1. Buổi dạy hôm nay
+        String sessionQuery = "SELECT st.full_name, st.grade_subject, s.start_time, s.end_time " +
+                "FROM " + TABLE_SESSION + " s INNER JOIN " + TABLE_STUDENT + " st ON s.student_id = st.student_id " +
+                "WHERE st.tutor_id = ? AND s.session_date = ? " +
+                "ORDER BY s.start_time ASC";
+        Cursor cs = db.rawQuery(sessionQuery, new String[]{String.valueOf(tutorId), todayDate});
+        while (cs.moveToNext()) {
+            String name = cs.getString(0);
+            String subject = cs.getString(1);
+            String start = cs.getString(2);
+            String end = cs.getString(3);
+            tasks.add("Dạy lớp " + subject + " - " + name + " (" + start + " - " + end + ")");
+        }
+        cs.close();
+
+        // 2. Bài tập chờ chấm hoặc hạn hôm nay (Phân biệt Chấm bài vs Hạn nộp bài)
+        String hwQuery = "SELECT h.title, st.full_name, h.status FROM " + TABLE_HOMEWORK + " h INNER JOIN " + TABLE_STUDENT +
+                " st ON h.student_id = st.student_id WHERE st.tutor_id = ? AND (h.status = 'Chờ chấm' OR (h.status = 'Chưa nộp' AND h.deadline = ?))";
+        Cursor ch = db.rawQuery(hwQuery, new String[]{String.valueOf(tutorId), todayDate});
+        while (ch.moveToNext()) {
+            String title = ch.getString(0);
+            String name = ch.getString(1);
+            String status = ch.getString(2);
+            if ("Chờ chấm".equals(status)) {
+                tasks.add("Chấm bài: " + title + " của " + name);
+            } else {
+                tasks.add("Hạn nộp bài: " + title + " của " + name);
+            }
+        }
+        ch.close();
+
+        return tasks;
     }
     public Tuition getTuitionByStudentAndMonth(int studentId, String monthYear) {
         SQLiteDatabase db = this.getReadableDatabase();
