@@ -1,7 +1,6 @@
 package com.example.giasumate.activity;
 
 import android.content.ActivityNotFoundException;
-import android.content.ContentValues;
 import android.content.Intent;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
@@ -21,11 +20,13 @@ import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.example.giasumate.R;
+import com.example.giasumate.cloud.SyncManager;
 import com.example.giasumate.database.DatabaseHelper;
+import com.example.giasumate.model.Student;
 import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.button.MaterialButton;
-import com.google.firebase.database.DatabaseReference;
-import com.google.firebase.database.FirebaseDatabase;
+import com.google.firebase.auth.FirebaseAuth;
+import com.google.firebase.auth.FirebaseUser;
 
 import java.io.File;
 import java.text.NumberFormat;
@@ -45,7 +46,7 @@ public class StudentDetailActivity extends AppCompatActivity {
             btnEditStudent, btnTogglePauseStatus, btnDeleteStudent;
 
     private DatabaseHelper dbHelper;
-    private String studentId;
+    private int studentId = -1;
     private String currentStatus = "Đang học";
     private String parentPhone = "";
     private String studyAddress = "";
@@ -66,12 +67,24 @@ public class StudentDetailActivity extends AppCompatActivity {
         setContentView(R.layout.activity_student_detail);
 
         dbHelper = new DatabaseHelper(this);
-        studentId = getIntent().getStringExtra(EXTRA_STUDENT_ID);
-        if (TextUtils.isEmpty(studentId)) {
+
+        int studentIdExtra = getIntent().getIntExtra(EXTRA_STUDENT_ID, -1);
+        if (studentIdExtra <= 0) {
+            String strId = getIntent().getStringExtra(EXTRA_STUDENT_ID);
+            if (!TextUtils.isEmpty(strId)) {
+                try {
+                    studentIdExtra = Integer.parseInt(strId);
+                } catch (NumberFormatException ignored) {}
+            }
+        }
+
+        if (studentIdExtra <= 0) {
             Toast.makeText(this, "Không tìm thấy mã học sinh", Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
+
+        studentId = studentIdExtra;
 
         initViews();
         setupListeners();
@@ -117,47 +130,40 @@ public class StudentDetailActivity extends AppCompatActivity {
     }
 
     private void loadStudentDetails() {
-        SQLiteDatabase db = dbHelper.getReadableDatabase();
-        try (Cursor cursor = db.rawQuery("SELECT * FROM Student WHERE id = ? LIMIT 1", new String[]{studentId})) {
-            if (cursor != null && cursor.moveToFirst()) {
-                String name = getStringSafe(cursor, "name", "full_name", "student_name");
-                String gradeSubject = getStringSafe(cursor, "grade_subject", "subject", "grade", "class_name");
-                String parentName = getStringSafe(cursor, "parent_name", "guardian_name");
-                parentPhone = getStringSafe(cursor, "parent_phone", "phone", "guardian_phone");
-                String parentEmail = getStringSafe(cursor, "parent_email", "email", "guardian_email");
-                studyAddress = getStringSafe(cursor, "address", "study_address");
-                String note = getStringSafe(cursor, "note", "notes");
-                String avatarPath = getStringSafe(cursor, "avatar_path", "avatar", "photo_path");
-                double tuition = getDoubleSafe(cursor, "tuition_per_session", "tuition_fee", "fee_per_session", "price");
+        Student student = dbHelper.getStudentById(studentId);
+        if (student != null) {
+            String name = student.getFullName();
+            String gradeSubject = student.getGradeSubject();
+            String parentName = student.getParentName();
+            parentPhone = student.getParentPhone();
+            String parentEmail = student.getParentEmail();
+            studyAddress = student.getAddress();
+            String note = student.getNote();
+            String avatarPath = student.getAvatarUri();
+            double tuition = student.getFeePerSession();
 
-                String rawStatus = getStringSafe(cursor, "status");
-                boolean isPaused = "Tạm nghỉ".equalsIgnoreCase(rawStatus)
-                        || "PAUSED".equalsIgnoreCase(rawStatus)
-                        || "0".equals(rawStatus);
-                currentStatus = isPaused ? "Tạm nghỉ" : "Đang học";
+            boolean isPaused = "Tạm nghỉ".equalsIgnoreCase(student.getStatus());
+            currentStatus = isPaused ? "Tạm nghỉ" : "Đang học";
 
-                tvDetailName.setText(!TextUtils.isEmpty(name) ? name : "Chưa có tên");
-                tvDetailGradeSubject.setText(!TextUtils.isEmpty(gradeSubject) ? gradeSubject : "Chưa cập nhật lớp/môn");
+            tvDetailName.setText(!TextUtils.isEmpty(name) ? name : "Chưa có tên");
+            tvDetailGradeSubject.setText(!TextUtils.isEmpty(gradeSubject) ? gradeSubject : "Chưa cập nhật lớp/môn");
 
-                NumberFormat nf = NumberFormat.getInstance(new Locale("vi", "VN"));
-                String formattedTuition = nf.format(tuition) + " VNĐ / buổi";
+            NumberFormat nf = NumberFormat.getInstance(new Locale("vi", "VN"));
+            String formattedTuition = nf.format(tuition) + " VNĐ / buổi";
 
-                tvDetailParentInfo.setText("Phụ huynh: "
-                        + (!TextUtils.isEmpty(parentName) ? parentName : "—")
-                        + " | SĐT: " + (!TextUtils.isEmpty(parentPhone) ? parentPhone : "—")
-                        + (!TextUtils.isEmpty(parentEmail) ? "\nEmail: " + parentEmail : ""));
-                tvDetailTuition.setText("Mức học phí: " + formattedTuition);
-                tvDetailAddress.setText("Địa chỉ học: " + (!TextUtils.isEmpty(studyAddress) ? studyAddress : "Chưa cập nhật"));
-                tvDetailNote.setText("Ghi chú: " + (!TextUtils.isEmpty(note) ? note : "Không có ghi chú"));
+            tvDetailParentInfo.setText("Phụ huynh: "
+                    + (!TextUtils.isEmpty(parentName) ? parentName : "—")
+                    + " | SĐT: " + (!TextUtils.isEmpty(parentPhone) ? parentPhone : "—")
+                    + (!TextUtils.isEmpty(parentEmail) ? "\nEmail: " + parentEmail : ""));
+            tvDetailTuition.setText("Mức học phí: " + formattedTuition);
+            tvDetailAddress.setText("Địa chỉ học: " + (!TextUtils.isEmpty(studyAddress) ? studyAddress : "Chưa cập nhật"));
+            tvDetailNote.setText("Ghi chú: " + (!TextUtils.isEmpty(note) ? note : "Không có ghi chú"));
 
-                updateStatusUi(isPaused);
-                displayAvatar(avatarPath);
-            } else {
-                Toast.makeText(this, "Hồ sơ học sinh không còn tồn tại", Toast.LENGTH_SHORT).show();
-                finish();
-            }
-        } catch (Exception e) {
-            Toast.makeText(this, "Lỗi tải chi tiết học sinh", Toast.LENGTH_SHORT).show();
+            updateStatusUi(isPaused);
+            displayAvatar(avatarPath);
+        } else {
+            Toast.makeText(this, "Hồ sơ học sinh không còn tồn tại", Toast.LENGTH_SHORT).show();
+            finish();
         }
     }
 
@@ -194,7 +200,7 @@ public class StudentDetailActivity extends AppCompatActivity {
         List<String> lines = new ArrayList<>();
 
         // Đọc lịch sử buổi học (nếu bảng Session tồn tại)
-        try (Cursor cSession = db.rawQuery("SELECT * FROM Session WHERE student_id = ? LIMIT 10", new String[]{studentId})) {
+        try (Cursor cSession = db.rawQuery("SELECT * FROM Session WHERE student_id = ? LIMIT 10", new String[]{String.valueOf(studentId)})) {
             while (cSession != null && cSession.moveToNext()) {
                 String dateStr = getStringSafe(cSession, "session_date", "date", "start_time", "created_at");
                 String topic = getStringSafe(cSession, "topic", "title", "note", "status");
@@ -207,7 +213,7 @@ public class StudentDetailActivity extends AppCompatActivity {
         }
 
         // Đọc lịch sử học phí (giữ nguyên khi chuyển 'Tạm nghỉ')
-        try (Cursor cTuition = db.rawQuery("SELECT * FROM Tuition WHERE student_id = ? LIMIT 10", new String[]{studentId})) {
+        try (Cursor cTuition = db.rawQuery("SELECT * FROM Tuition WHERE student_id = ? LIMIT 10", new String[]{String.valueOf(studentId)})) {
             while (cTuition != null && cTuition.moveToNext()) {
                 double amount = getDoubleSafe(cTuition, "amount", "total_amount", "fee", "tuition_amount");
                 String status = getStringSafe(cTuition, "status", "payment_status", "paid_at", "created_at");
@@ -265,7 +271,6 @@ public class StudentDetailActivity extends AppCompatActivity {
         try {
             startActivity(mapIntent);
         } catch (ActivityNotFoundException e) {
-            // Dự phòng mở trình duyệt/ứng dụng bản đồ mặc định khác nếu thiếu gói Google Maps
             Intent fallbackIntent = new Intent(Intent.ACTION_VIEW, gmmIntentUri);
             try {
                 startActivity(fallbackIntent);
@@ -276,30 +281,22 @@ public class StudentDetailActivity extends AppCompatActivity {
     }
 
     private void togglePauseStatus() {
+        Student student = dbHelper.getStudentById(studentId);
+        if (student == null) {
+            Toast.makeText(this, "Không tìm thấy thông tin học sinh", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
         String nextStatus = "Đang học".equalsIgnoreCase(currentStatus) ? "Tạm nghỉ" : "Đang học";
-        long now = System.currentTimeMillis();
+        student.setStatus(nextStatus);
 
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
-        ContentValues values = new ContentValues();
-        values.put("status", nextStatus);
-        values.put("updated_at", now);
-
-        int rows = db.update("Student", values, "id = ?", new String[]{studentId});
+        int rows = dbHelper.updateStudent(student);
         if (rows > 0) {
             currentStatus = nextStatus;
             updateStatusUi("Tạm nghỉ".equals(currentStatus));
-            try {
-                FirebaseDatabase.getInstance()
-                        .getReference("students")
-                        .child(studentId)
-                        .child("status")
-                        .setValue(nextStatus);
-                FirebaseDatabase.getInstance()
-                        .getReference("students")
-                        .child(studentId)
-                        .child("updated_at")
-                        .setValue(now);
-            } catch (Exception ignored) {
+            FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+            if (currentUser != null) {
+                new SyncManager(dbHelper).syncStudent(currentUser.getUid(), student);
             }
             setResult(RESULT_OK);
             Toast.makeText(this, "Đã chuyển trạng thái sang \"" + nextStatus + "\"", Toast.LENGTH_SHORT).show();
@@ -318,15 +315,11 @@ public class StudentDetailActivity extends AppCompatActivity {
     }
 
     private void deleteStudentSynced() {
-        SQLiteDatabase db = dbHelper.getWritableDatabase();
-        int deletedRows = db.delete("Student", "id = ?", new String[]{studentId});
+        int deletedRows = dbHelper.deleteStudent(studentId);
 
-        try {
-            DatabaseReference ref = FirebaseDatabase.getInstance()
-                    .getReference("students")
-                    .child(studentId);
-            ref.removeValue();
-        } catch (Exception ignored) {
+        FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
+        if (currentUser != null) {
+            new SyncManager(dbHelper).deleteStudentNode(currentUser.getUid(), studentId);
         }
 
         if (deletedRows > 0) {

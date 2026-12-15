@@ -7,11 +7,11 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.Fragment;
 
 import com.example.giasumate.activity.LoginActivity;
-import com.example.giasumate.activity.StudentListActivity;
 import com.example.giasumate.database.DatabaseHelper;
 import com.example.giasumate.fragment.DashboardFragment;
 import com.example.giasumate.fragment.HomeworkFragment;
 import com.example.giasumate.fragment.PlaceholderFragment;
+import com.example.giasumate.fragment.StudentListFragment;
 import com.example.giasumate.model.Tutor;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.firebase.auth.FirebaseAuth;
@@ -55,8 +55,7 @@ public class MainActivity extends AppCompatActivity {
             if (itemId == R.id.nav_home) {
                 selectedFragment = new DashboardFragment();
             } else if (itemId == R.id.nav_students) {
-                startActivity(new Intent(this, StudentListActivity.class));
-                return true;
+                selectedFragment = new StudentListFragment();
             } else if (itemId == R.id.nav_schedule) {
                 selectedFragment = PlaceholderFragment.newInstance(
                         "Quản lý Lịch dạy",
