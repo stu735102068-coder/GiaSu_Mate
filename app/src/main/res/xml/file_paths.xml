@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<paths>
+<paths xmlns:android="http://schemas.android.com/apk/res/android">
     <files-path name="homework_images" path="homework_photos/" />
+    <files-path name="student_avatars" path="student_avatars/" />
     <cache-path name="my_cache" path="." />
 </paths>
