@@ -9,6 +9,17 @@
         android:name="android.hardware.camera.any"
         android:required="false" />
 
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.SENDTO" />
+            <data android:scheme="mailto" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.SEND" />
+            <data android:mimeType="*/*" />
+        </intent>
+    </queries>
+
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -66,6 +77,15 @@
             android:name=".activity.HomeworkDetailActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
+
+        <!-- Quản lý Học phí (GSM-14-16) -->
+        <activity
+            android:name=".activity.TuitionActivity"
+            android:exported="false" />
+
+        <activity
+            android:name=".activity.TuitionDetailActivity"
+            android:exported="false" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

@@ -1,0 +1,298 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:background="#FFFFFF"
+    android:padding="16dp">
+
+    <!-- Header chọn năm -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:background="#1E3A5F"
+        android:padding="12dp">
+
+        <ImageButton
+            android:id="@+id/btnPrevYear"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Năm trước"
+            android:src="@drawable/ic_arrow_back"
+            app:tint="#FFFFFF"/>
+
+        <TextView
+            android:id="@+id/tvPickerYear"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:text="2026"
+            android:textColor="#FFFFFF"
+            android:textSize="20sp"
+            android:textStyle="bold"/>
+
+        <ImageButton
+            android:id="@+id/btnNextYear"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="Năm sau"
+            android:src="@drawable/ic_arrow_right"
+            app:tint="#FFFFFF"/>
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Chọn tháng học phí"
+        android:textColor="#1E3A5F"
+        android:textSize="14sp"
+        android:textStyle="bold"
+        android:layout_marginTop="14dp"
+        android:layout_marginBottom="10dp"
+        android:layout_gravity="center_horizontal"/>
+
+    <!-- Lưới 12 tháng -->
+    <GridLayout
+        android:id="@+id/gridMonths"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:columnCount="3"
+        android:rowCount="4"
+        android:useDefaultMargins="true">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth1"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 1"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth2"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 2"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth3"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 3"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth4"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 4"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth5"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 5"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth6"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 6"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth7"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 7"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth8"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 8"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth9"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 9"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth10"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 10"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth11"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 11"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnMonth12"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="44dp"
+            android:layout_columnWeight="1"
+            android:layout_margin="3dp"
+            android:padding="0dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:insetLeft="0dp"
+            android:insetRight="0dp"
+            android:text="Tháng 12"
+            android:textAllCaps="false"
+            android:textSize="12sp"
+            android:textColor="#1E3A5F"
+            app:strokeColor="#CBD5E1"
+            app:cornerRadius="6dp"/>
+    </GridLayout>
+
+</LinearLayout>
