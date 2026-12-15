@@ -2,5 +2,6 @@
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <files-path name="homework_images" path="homework_photos/" />
     <files-path name="student_avatars" path="student_avatars/" />
+    <files-path name="tutor_qr" path="tutor_qr/" />
     <cache-path name="my_cache" path="." />
 </paths>
