@@ -2,4 +2,25 @@
 <resources>
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
+    <color name="navy_primary">#1B365D</color>
+    <color name="navy_text">#1E293B</color>
+    <color name="gray_subtitle">#64748B</color>
+    <color name="gray_bg">#F8FAFC</color>
+    <color name="gray_card">#F1F5F9</color>
+    <color name="gray_border">#E2E8F0</color>
+
+    <!-- Mã màu đề xuất cho trạng thái -->
+    <color name="status_upcoming_color">#193753</color>
+    <color name="status_completed_color">#287E79</color>
+    <color name="status_rescheduled_color">#B77723</color>
+
+    <!-- Nền badge nhẹ -->
+    <color name="status_upcoming_bg">#E2E8F0</color>
+    <color name="status_completed_bg">#287E79</color>
+    <color name="status_rescheduled_bg">#FEF3C7</color>
+
+    <!-- Timeline dots -->
+    <color name="dot_completed">#287E79</color>
+    <color name="dot_upcoming">#193753</color>
+    <color name="dot_rescheduled">#B77723</color>
 </resources>

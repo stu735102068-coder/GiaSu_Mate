@@ -1,0 +1,211 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/mainScheduleLayout"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/gray_bg"
+    android:orientation="vertical"
+    tools:context=".ScheduleActivity">
+
+    <!-- Header phần trên -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Lịch dạy"
+            android:textColor="@color/navy_text"
+            android:textSize="24sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Theo dõi các buổi dạy trong tuần"
+            android:textColor="@color/gray_subtitle"
+            android:textSize="14sp" />
+    </LinearLayout>
+
+    <!-- ScrollView chứa toàn bộ nội dung lịch -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:paddingBottom="16dp">
+
+            <!-- Card Lịch Tuần -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_card_white"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <!-- Hàng điều khiển Tháng & Tuần -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- tvMonth: Hiển thị tháng và năm -->
+                    <TextView
+                        android:id="@+id/tvMonth"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="Tháng 12, 2026"
+                        android:textColor="@color/navy_text"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <!-- btnPrevious: Chuyển về tuần trước -->
+                    <Button
+                        android:id="@+id/btnPrevious"
+                        style="?android:attr/borderlessButtonStyle"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:background="@drawable/bg_reminder_banner"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:padding="0dp"
+                        android:text="‹"
+                        android:textColor="@color/navy_text"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <!-- btnToday: Chọn ngày hiện tại -->
+                    <Button
+                        android:id="@+id/btnToday"
+                        style="?android:attr/borderlessButtonStyle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="38dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="4dp"
+                        android:background="@drawable/bg_reminder_banner"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="10dp"
+                        android:text="Hôm nay"
+                        android:textAllCaps="false"
+                        android:textColor="@color/navy_text"
+                        android:textSize="12sp" />
+
+                    <!-- btnNext: Chuyển sang tuần tiếp theo -->
+                    <Button
+                        android:id="@+id/btnNext"
+                        style="?android:attr/borderlessButtonStyle"
+                        android:layout_width="38dp"
+                        android:layout_height="38dp"
+                        android:background="@drawable/bg_reminder_banner"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:padding="0dp"
+                        android:text="›"
+                        android:textColor="@color/navy_text"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- weekContainer: LinearLayout chứa 7 ngày trong tuần -->
+                <LinearLayout
+                    android:id="@+id/weekContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:orientation="horizontal" />
+            </LinearLayout>
+
+            <!-- Bộ lọc trạng thái spStatus (Spinner) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Lọc trạng thái: "
+                    android:textColor="@color/navy_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <!-- spStatus: Chọn trạng thái muốn lọc -->
+                <Spinner
+                    android:id="@+id/spStatus"
+                    android:layout_width="match_parent"
+                    android:layout_height="40dp"
+                    android:background="@drawable/bg_card_white"
+                    android:paddingStart="8dp"
+                    android:paddingEnd="8dp" />
+            </LinearLayout>
+
+            <!-- Hàng tiêu đề ngày chọn & đếm số buổi dạy -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="8dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- tvSelectedDate: Hiển thị ngày đang được chọn -->
+                <TextView
+                    android:id="@+id/tvSelectedDate"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Thứ Hai, 07/12/2026"
+                    android:textColor="@color/navy_text"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+
+                <!-- tvSessionCount: Hiển thị số buổi dạy phù hợp -->
+                <TextView
+                    android:id="@+id/tvSessionCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="2 buổi dạy"
+                    android:textColor="@color/navy_text"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- tvEmpty: Thông báo khi danh sách rỗng -->
+            <TextView
+                android:id="@+id/tvEmpty"
+                android:layout_width="match_parent"
+                android:layout_height="120dp"
+                android:gravity="center"
+                android:text="Không có buổi dạy nào trong ngày này"
+                android:textColor="@color/gray_subtitle"
+                android:textSize="14sp"
+                android:visibility="gone" />
+
+            <!-- lvSessions: ListView hiển thị danh sách các buổi dạy -->
+            <com.example.giasumate.NonScrollListView
+                android:id="@+id/lvSessions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:divider="@null"
+                android:dividerHeight="0dp" />
+
+        </LinearLayout>
+    </ScrollView>
+
+</LinearLayout>
