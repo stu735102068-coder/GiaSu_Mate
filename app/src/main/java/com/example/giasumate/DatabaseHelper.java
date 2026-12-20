@@ -53,7 +53,6 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     private void seedInitialData(SQLiteDatabase db) {
-        // Dữ liệu mẫu theo định dạng ngày dd/MM/yyyy và yyyy-MM-dd
         insertSample(db, "Tiếng Anh 8", "Trần Minh Anh", "18 Lê Văn Sỹ, Q.3", "07/12/2026", "15:00", "16:30", "Đã dạy");
         insertSample(db, "Toán 10", "Nguyễn Văn An", "24 Nguyễn Thị Minh Khai, Q.1", "07/12/2026", "17:00", "18:30", "Sắp tới");
 
@@ -92,29 +91,103 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return id;
     }
 
+    public int updateSession(Session session) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put(COLUMN_SUBJECT, session.getSubject());
+        values.put(COLUMN_STUDENT_NAME, session.getStudentName());
+        values.put(COLUMN_ADDRESS, session.getAddress());
+        values.put(COLUMN_SESSION_DATE, session.getDate());
+        values.put(COLUMN_START_TIME, session.getStartTime());
+        values.put(COLUMN_END_TIME, session.getEndTime());
+        values.put(COLUMN_STATUS, session.getStatus());
+
+        int rows = db.update(TABLE_SESSIONS, values, COLUMN_ID + " = ?", new String[]{String.valueOf(session.getId())});
+        db.close();
+        return rows;
+    }
+
+    public int deleteSession(int id) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        int rows = db.delete(TABLE_SESSIONS, COLUMN_ID + " = ?", new String[]{String.valueOf(id)});
+        db.close();
+        return rows;
+    }
+
+    public Session getSessionById(int id) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Session session = null;
+        Cursor cursor = db.query(TABLE_SESSIONS, null, COLUMN_ID + " = ?",
+                new String[]{String.valueOf(id)}, null, null, null);
+        if (cursor != null && cursor.moveToFirst()) {
+            String subject = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_SUBJECT));
+            String studentName = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_STUDENT_NAME));
+            String address = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_ADDRESS));
+            String date = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_SESSION_DATE));
+            String startTime = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_START_TIME));
+            String endTime = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_END_TIME));
+            String status = cursor.getString(cursor.getColumnIndexOrThrow(COLUMN_STATUS));
+
+            session = new Session(id, subject, studentName, address, date, startTime, endTime, status);
+            cursor.close();
+        }
+        db.close();
+        return session;
+    }
+
     /**
-     * Phương thức 6.2: Lấy tất cả các buổi dạy theo ngày (không lọc trạng thái)
-     * Tham khảo Chương 4, trang 32–34 (phương thức getAllUser)
+     * 9.2. Phương thức truy vấn kiểm tra trùng lịch trong SQLite: hasScheduleConflict()
+     * Tham khảo Chương 4, trang 21–24 và 32–34
+     * Phương thức dùng getReadableDatabase(), rawQuery(), Cursor, moveToFirst(), close()
      */
+    public boolean hasScheduleConflict(String date, String newStartTime, String newEndTime, int currentSessionId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        boolean isConflict = false;
+
+        String sql;
+        String[] selectionArgs;
+
+        if (currentSessionId != -1) {
+            // Chế độ Sửa: Loại trừ ca dạy đang sửa (id != currentSessionId)
+            sql = "SELECT * FROM " + TABLE_SESSIONS
+                + " WHERE " + COLUMN_SESSION_DATE + " = ?"
+                + " AND " + COLUMN_ID + " != ?"
+                + " AND ? < " + COLUMN_END_TIME
+                + " AND ? > " + COLUMN_START_TIME;
+            selectionArgs = new String[]{date, String.valueOf(currentSessionId), newStartTime, newEndTime};
+        } else {
+            // Chế độ Thêm mới
+            sql = "SELECT * FROM " + TABLE_SESSIONS
+                + " WHERE " + COLUMN_SESSION_DATE + " = ?"
+                + " AND ? < " + COLUMN_END_TIME
+                + " AND ? > " + COLUMN_START_TIME;
+            selectionArgs = new String[]{date, newStartTime, newEndTime};
+        }
+
+        Cursor cursor = db.rawQuery(sql, selectionArgs);
+
+        if (cursor != null) {
+            if (cursor.moveToFirst()) {
+                isConflict = true; // Tồn tại ca dạy bị trùng lịch
+            }
+            cursor.close();
+        }
+
+        db.close();
+        return isConflict;
+    }
+
     public List<Session> getSessionsByDate(String selectedDate) {
         return getSessionsByDateAndStatus(selectedDate, "Tất cả");
     }
 
-    /**
-     * Phương thức 6.3: Truy vấn danh sách các buổi dạy theo ngày và trạng thái
-     * Áp dụng rawQuery(), getReadableDatabase(), moveToFirst(), moveToNext(), close()
-     */
     public List<Session> getSessionsByDateAndStatus(String selectedDate, String status) {
-        // 1. Khởi tạo danh sách rỗng
         List<Session> sessionList = new ArrayList<>();
-
-        // 2. Mở kết nối cơ sở dữ liệu ở chế độ đọc
         SQLiteDatabase db = this.getReadableDatabase();
 
         String sql;
         String[] selectionArgs;
 
-        // 3 & 4. Kiểm tra trạng thái bộ lọc và thực hiện câu truy vấn tương ứng
         if ("Tất cả".equalsIgnoreCase(status) || status == null || status.isEmpty()) {
             sql = "SELECT * FROM " + TABLE_SESSIONS
                 + " WHERE " + COLUMN_SESSION_DATE + " = ?"
@@ -128,10 +201,8 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             selectionArgs = new String[]{selectedDate, status};
         }
 
-        // Thực thi câu lệnh SQL dùng rawQuery() theo đúng giáo trình Chương 4
         Cursor cursor = db.rawQuery(sql, selectionArgs);
 
-        // 5, 6 & 7. Duyệt các dòng dữ liệu bằng Cursor và chuyển thành đối tượng Session
         if (cursor != null && cursor.moveToFirst()) {
             do {
                 int id = cursor.getInt(cursor.getColumnIndexOrThrow(COLUMN_ID));
@@ -150,9 +221,7 @@ public class DatabaseHelper extends SQLiteOpenHelper {
             cursor.close();
         }
 
-        // 8. Đóng kết nối cơ sở dữ liệu
         db.close();
-
         return sessionList;
     }
 }

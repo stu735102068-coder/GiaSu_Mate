@@ -1,11 +1,13 @@
 package com.example.giasumate;
 
+import android.content.Intent;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
+import android.widget.ImageButton;
 import android.widget.LinearLayout;
 import android.widget.ListView;
 import android.widget.Spinner;
@@ -44,6 +46,7 @@ public class ScheduleActivity extends AppCompatActivity {
     private TextView tvSelectedDate;
     private TextView tvSessionCount;
     private ListView lvSessions;
+    private ImageButton btnAddSession;           // ImageButton có biểu tượng dấu cộng (ID: btnAddSession)
 
     private Calendar currentWeekCalendar;
     private String currentFilter = "Tất cả";
@@ -98,11 +101,12 @@ public class ScheduleActivity extends AppCompatActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        hienThiLichTuan();
         loadDataFromDB();
     }
 
     /**
-     * 7.3. Khởi tạo hàm ánh xạ theo đúng yêu cầu đề bài
+     * 7.3. Khởi tạo hàm ánh xạ
      */
     private void anhXa() {
         tvMonth = findViewById(R.id.tvMonth);
@@ -123,6 +127,8 @@ public class ScheduleActivity extends AppCompatActivity {
 
         lvSessions = findViewById(R.id.lvSessions);
 
+        btnAddSession = findViewById(R.id.btnAddSession);
+
         lvSessions.setEmptyView(findViewById(R.id.tvEmpty));
     }
 
@@ -134,6 +140,16 @@ public class ScheduleActivity extends AppCompatActivity {
         adapter = new SessionAdapter(this, sessions);
 
         lvSessions.setAdapter(adapter);
+
+        // Sự kiện nhấn vào một buổi dạy trong ListView để chuyển sang chế độ Sửa
+        lvSessions.setOnItemClickListener((parent, view, position, id) -> {
+            if (sessions != null && position < sessions.size()) {
+                Session clickedSession = sessions.get(position);
+                Intent intent = new Intent(ScheduleActivity.this, AddEditSessionActivity.class);
+                intent.putExtra("SESSION_ID", clickedSession.getId());
+                startActivity(intent);
+            }
+        });
     }
 
     /**
@@ -162,7 +178,6 @@ public class ScheduleActivity extends AppCompatActivity {
 
         spStatus.setAdapter(statusAdapter);
 
-        // Sự kiện Chọn trạng thái: Truy vấn lại SQLite theo bộ lọc
         spStatus.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override
             public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
@@ -183,13 +198,9 @@ public class ScheduleActivity extends AppCompatActivity {
         String dateStr = dbDateFormat.format(selectedDate.getTime());
         tvSelectedDate.setText(displayDateFormat.format(selectedDate.getTime()));
 
-        // db.getSessionsByDateAndStatus(date, status): Lấy dữ liệu từ SQLite
         List<Session> result = db.getSessionsByDateAndStatus(dateStr, currentFilter);
 
-        // sessions.clear(): Xóa dữ liệu đang hiển thị trong danh sách
         sessions.clear();
-
-        // sessions.addAll(result): Đưa dữ liệu mới vào danh sách
         if (result != null) {
             sessions.addAll(result);
         }
@@ -200,7 +211,6 @@ public class ScheduleActivity extends AppCompatActivity {
             tvSessionCount.setText(sessions.size() + " buổi dạy");
         }
 
-        // adapter.notifyDataSetChanged(): Yêu cầu ListView cập nhật lại giao diện
         if (adapter != null) {
             adapter.notifyDataSetChanged();
         }
@@ -210,10 +220,8 @@ public class ScheduleActivity extends AppCompatActivity {
      * 7.7. Lập trình chức năng hiển thị lịch theo tuần
      */
     private void hienThiLichTuan() {
-        // 1. Xóa các View ngày cũ khỏi weekContainer
         weekContainer.removeAllViews();
 
-        // 2. Xác định ngày thứ Hai của tuần hiện tại
         Calendar tempCal = (Calendar) currentWeekCalendar.clone();
         tempCal.setFirstDayOfWeek(Calendar.MONDAY);
         tempCal.set(Calendar.DAY_OF_WEEK, Calendar.MONDAY);
@@ -224,38 +232,39 @@ public class ScheduleActivity extends AppCompatActivity {
         LayoutInflater inflater = LayoutInflater.from(this);
         String[] daysOfWeek = {"T2", "T3", "T4", "T5", "T6", "T7", "CN"};
 
-        // 3. Sử dụng vòng lặp for để tạo 7 ngày trong tuần
         for (int i = 0; i < 7; i++) {
             View dayView = inflater.inflate(R.layout.item_day_calendar, weekContainer, false);
             TextView tvThu = dayView.findViewById(R.id.tvThu);
             TextView tvNgay = dayView.findViewById(R.id.tvNgay);
             View vDayDot = dayView.findViewById(R.id.vDayDot);
 
-            // 4. Gán thứ và ngày tương ứng cho từng phần tử View
             tvThu.setText(daysOfWeek[i]);
             tvNgay.setText(String.format(Locale.getDefault(), "%02d", tempCal.get(Calendar.DAY_OF_MONTH)));
 
             final Calendar dayCal = (Calendar) tempCal.clone();
 
-            // 5. Kiểm tra ngày nào đang được chọn để đổi màu nền
+            String loopDateStr = dbDateFormat.format(dayCal.getTime());
+            List<Session> daySessions = db.getSessionsByDate(loopDateStr);
+            if (daySessions != null && !daySessions.isEmpty()) {
+                vDayDot.setVisibility(View.VISIBLE);
+            } else {
+                vDayDot.setVisibility(View.INVISIBLE);
+            }
+
             boolean isSelected = isSameDay(dayCal, selectedDate);
 
             if (isSelected) {
                 dayView.setBackgroundResource(R.drawable.bg_selected_day);
                 tvThu.setTextColor(ContextCompat.getColor(this, R.color.white));
                 tvNgay.setTextColor(ContextCompat.getColor(this, R.color.white));
-                vDayDot.setBackgroundResource(R.drawable.bg_status_upcoming);
             } else {
                 dayView.setBackgroundResource(R.drawable.bg_unselected_day);
                 tvThu.setTextColor(ContextCompat.getColor(this, R.color.gray_subtitle));
                 tvNgay.setTextColor(ContextCompat.getColor(this, R.color.navy_text));
-                vDayDot.setBackgroundResource(R.drawable.bg_status_completed);
             }
 
-            // 6. Xử lý sự kiện khi người dùng nhấn vào từng ngày
             dayView.setOnClickListener(v -> {
                 selectedDate = (Calendar) dayCal.clone();
-                // 7. Cập nhật giao diện và truy vấn dữ liệu của ngày mới
                 hienThiLichTuan();
                 loadDataFromDB();
             });
@@ -270,11 +279,10 @@ public class ScheduleActivity extends AppCompatActivity {
     }
 
     /**
-     * 7.8. Lập trình xử lý các sự kiện tương tác theo bảng yêu cầu
+     * 7.8. Lập trình xử lý các sự kiện tương tác
      */
     private void xuLySuKien() {
 
-        // 1. Nhấn nút tuần trước: Giảm ngày được chọn đi 7 ngày
         btnPrevious.setOnClickListener(v -> {
             currentWeekCalendar.add(Calendar.DAY_OF_YEAR, -7);
             selectedDate.add(Calendar.DAY_OF_YEAR, -7);
@@ -282,7 +290,6 @@ public class ScheduleActivity extends AppCompatActivity {
             loadDataFromDB();
         });
 
-        // 2. Nhấn nút tuần sau: Tăng ngày được chọn thêm 7 ngày
         btnNext.setOnClickListener(v -> {
             currentWeekCalendar.add(Calendar.DAY_OF_YEAR, 7);
             selectedDate.add(Calendar.DAY_OF_YEAR, 7);
@@ -290,12 +297,19 @@ public class ScheduleActivity extends AppCompatActivity {
             loadDataFromDB();
         });
 
-        // 3. Nhấn Hôm nay: Chọn ngày hiện tại
         btnToday.setOnClickListener(v -> {
             currentWeekCalendar.set(2026, Calendar.DECEMBER, 7);
             selectedDate = (Calendar) currentWeekCalendar.clone();
             hienThiLichTuan();
             loadDataFromDB();
+        });
+
+        // Bổ sung nút ImageButton btnAddSession ở góc trên bên phải để mở AddEditSessionActivity ở chế độ Thêm mới
+        btnAddSession.setOnClickListener(v -> {
+            Intent intent = new Intent(ScheduleActivity.this, AddEditSessionActivity.class);
+            intent.putExtra("SESSION_ID", -1);
+            intent.putExtra("SELECTED_DATE", dbDateFormat.format(selectedDate.getTime()));
+            startActivity(intent);
         });
     }
 
