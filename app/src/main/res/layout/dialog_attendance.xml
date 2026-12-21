@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <!-- Tiêu đề hộp thoại -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Điểm danh &amp; Nhận xét"
+        android:textColor="@color/navy_text"
+        android:textSize="18sp"
+        android:textStyle="bold" />
+
+    <!-- 1. Trạng thái buổi dạy (rgStatus, rbCompleted, rbMakeup) -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Trạng thái điểm danh:"
+        android:textColor="@color/gray_subtitle"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <RadioGroup
+        android:id="@+id/rgStatus"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="6dp"
+        android:orientation="horizontal">
+
+        <RadioButton
+            android:id="@+id/rbCompleted"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:checked="true"
+            android:text="Đã dạy"
+            android:textColor="@color/navy_text"
+            android:textSize="14sp" />
+
+        <RadioButton
+            android:id="@+id/rbMakeup"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Nghỉ bù"
+            android:textColor="@color/navy_text"
+            android:textSize="14sp" />
+    </RadioGroup>
+
+    <!-- 2. Nội dung bài giảng (edtLessonContent) -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Nội dung bài giảng:"
+        android:textColor="@color/gray_subtitle"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/edtLessonContent"
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_card_white"
+        android:gravity="top|start"
+        android:hint="Nhập nội dung kiến thức đã dạy..."
+        android:inputType="textMultiLine"
+        android:padding="10dp"
+        android:textColor="@color/navy_text"
+        android:textSize="14sp" />
+
+    <!-- 3. Nhận xét học sinh (edtFeedback) -->
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:text="Nhận xét học sinh:"
+        android:textColor="@color/gray_subtitle"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <EditText
+        android:id="@+id/edtFeedback"
+        android:layout_width="match_parent"
+        android:layout_height="80dp"
+        android:layout_marginTop="6dp"
+        android:background="@drawable/bg_card_white"
+        android:gravity="top|start"
+        android:hint="Nhập nhận xét mức độ tiếp thu..."
+        android:inputType="textMultiLine"
+        android:padding="10dp"
+        android:textColor="@color/navy_text"
+        android:textSize="14sp" />
+
+</LinearLayout>

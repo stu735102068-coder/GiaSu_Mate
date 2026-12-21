@@ -2,15 +2,19 @@ package com.example.giasumate;
 
 public class Session {
     private int id;
-    private String subject;      // Tên môn học
-    private String studentName;  // Tên học sinh
-    private String address;      // Địa chỉ dạy học
-    private String date;         // Ngày dạy
-    private String startTime;    // Giờ bắt đầu
-    private String endTime;      // Giờ kết thúc
-    private String status;       // Trạng thái (Sắp tới, Đã dạy, Nghỉ bù)
+    private String subject;        // Tên môn học
+    private String studentName;    // Tên học sinh
+    private String address;        // Địa chỉ dạy học
+    private String date;           // Ngày dạy
+    private String startTime;      // Giờ bắt đầu
+    private String endTime;        // Giờ kết thúc
+    private String status;         // Trạng thái (Sắp tới, Đã dạy, Nghỉ bù)
+    private String lessonContent;  // Nội dung kiến thức đã dạy (lesson_content)
+    private String feedback;       // Nhận xét học sinh (feedback)
 
     public Session() {
+        this.lessonContent = "";
+        this.feedback = "";
     }
 
     public Session(int id, String subject, String studentName, String address, String date, String startTime, String endTime, String status) {
@@ -22,6 +26,21 @@ public class Session {
         this.startTime = startTime;
         this.endTime = endTime;
         this.status = status;
+        this.lessonContent = "";
+        this.feedback = "";
+    }
+
+    public Session(int id, String subject, String studentName, String address, String date, String startTime, String endTime, String status, String lessonContent, String feedback) {
+        this.id = id;
+        this.subject = subject;
+        this.studentName = studentName;
+        this.address = address;
+        this.date = date;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.status = status;
+        this.lessonContent = lessonContent != null ? lessonContent : "";
+        this.feedback = feedback != null ? feedback : "";
     }
 
     public Session(String subject, String studentName, String address, String date, String startTime, String endTime, String status) {
@@ -32,6 +51,20 @@ public class Session {
         this.startTime = startTime;
         this.endTime = endTime;
         this.status = status;
+        this.lessonContent = "";
+        this.feedback = "";
+    }
+
+    public Session(String subject, String studentName, String address, String date, String startTime, String endTime, String status, String lessonContent, String feedback) {
+        this.subject = subject;
+        this.studentName = studentName;
+        this.address = address;
+        this.date = date;
+        this.startTime = startTime;
+        this.endTime = endTime;
+        this.status = status;
+        this.lessonContent = lessonContent != null ? lessonContent : "";
+        this.feedback = feedback != null ? feedback : "";
     }
 
     public int getId() {
@@ -96,5 +129,21 @@ public class Session {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getLessonContent() {
+        return lessonContent;
+    }
+
+    public void setLessonContent(String lessonContent) {
+        this.lessonContent = lessonContent;
+    }
+
+    public String getFeedback() {
+        return feedback;
+    }
+
+    public void setFeedback(String feedback) {
+        this.feedback = feedback;
     }
 }

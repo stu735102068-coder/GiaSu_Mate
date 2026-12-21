@@ -3,11 +3,14 @@ package com.example.giasumate;
 import android.app.DatePickerDialog;
 import android.app.TimePickerDialog;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -39,6 +42,7 @@ public class AddEditSessionActivity extends AppCompatActivity {
     private EditText edtSubject;
     private EditText edtAddress;
     private EditText edtNote;
+    private Button btnAttendance;
     private Button btnSave;
     private Button btnDelete;
 
@@ -63,7 +67,7 @@ public class AddEditSessionActivity extends AppCompatActivity {
         });
 
         db = new DatabaseHelper(this);
-        firebaseSync = new FirebaseSyncHelperManager(this); // Khởi tạo đồng bộ Firebase
+        firebaseSync = new FirebaseSyncHelperManager(this);
 
         if (getIntent().hasExtra("SESSION_ID")) {
             sessionId = getIntent().getIntExtra("SESSION_ID", -1);
@@ -87,6 +91,7 @@ public class AddEditSessionActivity extends AppCompatActivity {
         edtSubject = findViewById(R.id.edtSubject);
         edtAddress = findViewById(R.id.edtAddress);
         edtNote = findViewById(R.id.edtNote);
+        btnAttendance = findViewById(R.id.btnAttendance);
         btnSave = findViewById(R.id.btnSave);
         btnDelete = findViewById(R.id.btnDelete);
 
@@ -271,10 +276,8 @@ public class AddEditSessionActivity extends AppCompatActivity {
                 .setMessage(message)
                 .setPositiveButton("Xóa", (dialog, which) -> {
                     if (sessionId != -1) {
-                        // 1. Xóa trong SQLite CSDL
                         int rows = db.deleteSession(sessionId);
                         if (rows > 0) {
-                            // 2. Bước 14: Đồng bộ thao tác XÓA lên Firebase
                             firebaseSync.syncDelete(sessionId, new FirebaseSyncHelperManager.SyncCallback() {
                                 @Override
                                 public void onSuccess() {
@@ -297,7 +300,97 @@ public class AddEditSessionActivity extends AppCompatActivity {
                 .show();
     }
 
+    /**
+     * Bước 11: Mở AlertDialog điểm danh, xem lại và chỉnh sửa nội dung bài giảng, nhận xét
+     */
+    private void showAttendanceDialog() {
+        LayoutInflater inflater = LayoutInflater.from(this);
+        View dialogView = inflater.inflate(R.layout.dialog_attendance, null);
+
+        RadioButton rbCompleted = dialogView.findViewById(R.id.rbCompleted);
+        RadioButton rbMakeup = dialogView.findViewById(R.id.rbMakeup);
+        EditText edtLessonContent = dialogView.findViewById(R.id.edtLessonContent);
+        EditText edtFeedback = dialogView.findViewById(R.id.edtFeedback);
+
+        // Nạp và hiển thị đầy đủ dữ liệu đã lưu từ SQLite
+        if (currentSession != null) {
+            if ("Nghỉ bù".equalsIgnoreCase(currentSession.getStatus())) {
+                rbMakeup.setChecked(true);
+            } else {
+                rbCompleted.setChecked(true);
+            }
+
+            // Xử lý trường hợp buổi dạy đã có hoặc chưa có nội dung bài giảng
+            if (currentSession.getLessonContent() != null && !currentSession.getLessonContent().isEmpty()) {
+                edtLessonContent.setText(currentSession.getLessonContent());
+            } else {
+                edtLessonContent.setHint("Chưa có nội dung bài giảng...");
+            }
+
+            // Xử lý trường hợp buổi dạy đã có hoặc chưa có nhận xét
+            if (currentSession.getFeedback() != null && !currentSession.getFeedback().isEmpty()) {
+                edtFeedback.setText(currentSession.getFeedback());
+            } else {
+                edtFeedback.setHint("Chưa có nhận xét học sinh...");
+            }
+        }
+
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setView(dialogView);
+        builder.setTitle("Điểm danh & Nhận xét buổi dạy");
+
+        builder.setPositiveButton("Lưu", null);
+        builder.setNegativeButton("Hủy", (dialog, which) -> dialog.dismiss());
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            String newStatus = rbMakeup.isChecked() ? "Nghỉ bù" : "Đã dạy";
+            String lessonContent = edtLessonContent.getText().toString().trim();
+            String feedback = edtFeedback.getText().toString().trim();
+
+            if ("Đã dạy".equals(newStatus) && lessonContent.isEmpty()) {
+                Toast.makeText(AddEditSessionActivity.this, "Vui lòng nhập nội dung bài giảng cho buổi đã dạy!", Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            if (sessionId != -1) {
+                int rows = db.updateSessionAttendance(sessionId, newStatus, lessonContent, feedback);
+
+                if (rows > 0) {
+                    if (currentSession != null) {
+                        currentSession.setStatus(newStatus);
+                        currentSession.setLessonContent(lessonContent);
+                        currentSession.setFeedback(feedback);
+                    }
+
+                    Session syncTarget = currentSession != null ? currentSession : new Session(sessionId, "", "", "", "", "", "", newStatus, lessonContent, feedback);
+                    firebaseSync.syncUpdate(syncTarget, new FirebaseSyncHelperManager.SyncCallback() {
+                        @Override
+                        public void onSuccess() {
+                            Toast.makeText(AddEditSessionActivity.this, "Đã điểm danh (" + newStatus + ") & cập nhật thành công!", Toast.LENGTH_SHORT).show();
+                            dialog.dismiss();
+                            finish();
+                        }
+
+                        @Override
+                        public void onFailure(String errorMsg) {
+                            Toast.makeText(AddEditSessionActivity.this, "Đã lưu SQLite (Chờ đồng bộ Firebase)", Toast.LENGTH_SHORT).show();
+                            dialog.dismiss();
+                            finish();
+                        }
+                    });
+                } else {
+                    Toast.makeText(AddEditSessionActivity.this, "Cập nhật thất bại!", Toast.LENGTH_SHORT).show();
+                }
+            }
+        });
+    }
+
     private void setupSaveAndDeleteButtons() {
+        btnAttendance.setOnClickListener(v -> showAttendanceDialog());
+
         btnSave.setOnClickListener(v -> {
             if (!kiemTraDuLieuDauVao()) {
                 return;
@@ -318,8 +411,11 @@ public class AddEditSessionActivity extends AppCompatActivity {
             }
 
             if (sessionId != -1) {
-                // --- BƯỚC 14: CHẾ ĐỘ SỬA -> CẬP NHẬT SQLITE & ĐỒNG BỘ FIREBASE ---
-                Session updatedSession = new Session(sessionId, subject, student, address, date, startTime, endTime, "Sắp tới");
+                String existingStatus = currentSession != null ? currentSession.getStatus() : "Sắp tới";
+                String existingLesson = currentSession != null ? currentSession.getLessonContent() : "";
+                String existingFeedback = currentSession != null ? currentSession.getFeedback() : "";
+
+                Session updatedSession = new Session(sessionId, subject, student, address, date, startTime, endTime, existingStatus, existingLesson, existingFeedback);
                 int rows = db.updateSession(updatedSession);
                 if (rows > 0) {
                     firebaseSync.syncUpdate(updatedSession, new FirebaseSyncHelperManager.SyncCallback() {
@@ -339,8 +435,7 @@ public class AddEditSessionActivity extends AppCompatActivity {
                     Toast.makeText(this, "Cập nhật thất bại!", Toast.LENGTH_SHORT).show();
                 }
             } else {
-                // --- BƯỚC 14: CHẾ ĐỘ THÊM -> THÊM BẢN GHI SQLITE & TẠO BẢN GHI TƯƠNG ỨNG TRÊN FIREBASE ---
-                Session newSession = new Session(subject, student, address, date, startTime, endTime, "Sắp tới");
+                Session newSession = new Session(subject, student, address, date, startTime, endTime, "Sắp tới", "", "");
                 long newId = db.addSession(newSession);
                 if (newId != -1) {
                     newSession.setId((int) newId);
@@ -371,6 +466,7 @@ public class AddEditSessionActivity extends AppCompatActivity {
             tvTitle.setText("Sửa buổi dạy");
             btnSave.setText("Cập nhật bản ghi");
             btnDelete.setVisibility(View.VISIBLE);
+            btnAttendance.setVisibility(View.VISIBLE);
 
             currentSession = db.getSessionById(sessionId);
 
@@ -381,6 +477,10 @@ public class AddEditSessionActivity extends AppCompatActivity {
                 btnStartTime.setText(currentSession.getStartTime());
                 btnEndTime.setText(currentSession.getEndTime());
 
+                if (currentSession.getLessonContent() != null && !currentSession.getLessonContent().isEmpty()) {
+                    edtNote.setText(currentSession.getLessonContent());
+                }
+
                 if (currentSession.getStudentName() != null && studentList.contains(currentSession.getStudentName())) {
                     int index = studentList.indexOf(currentSession.getStudentName());
                     spStudent.setSelection(index);
@@ -390,6 +490,8 @@ public class AddEditSessionActivity extends AppCompatActivity {
             tvTitle.setText("Thêm buổi dạy");
             btnSave.setText("Thêm bản ghi");
             btnDelete.setVisibility(View.GONE);
+
+            btnAttendance.setVisibility(View.GONE);
 
             String passedDate = getIntent().getStringExtra("SELECTED_DATE");
             if (passedDate != null && !passedDate.isEmpty()) {

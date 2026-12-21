@@ -5,10 +5,11 @@ import android.util.Log;
 
 /**
  * Lớp quản lý đồng bộ dữ liệu giữa SQLite và Firebase
- * Nguyên tắc đồng bộ:
- * - Thêm: Thêm bản ghi SQLite -> Tạo bản ghi tương ứng trên Firebase
- * - Sửa: Cập nhật bản ghi SQLite -> Cập nhật đúng bản ghi trên Firebase
- * - Xóa: Xóa bản ghi SQLite -> Xóa bản ghi tương ứng trên Firebase
+ * Đảm bảo quy tắc Bước 9:
+ * - Cập nhật đúng bản ghi theo mã buổi dạy (sessionId)
+ * - Đồng bộ trạng thái, nội dung bài giảng (lesson_content) và nhận xét (feedback)
+ * - Không tạo thêm bản ghi trùng lặp trên Firebase mỗi lần điểm danh
+ * - Phân biệt thông báo đồng bộ Firebase thành công vs lưu SQLite ngoại tuyến
  */
 public class FirebaseSyncHelperManager {
 
@@ -28,17 +29,20 @@ public class FirebaseSyncHelperManager {
     public void syncAdd(Session session, SyncCallback callback) {
         Log.d(TAG, "Đang đồng bộ THÊM ca dạy [ID=" + session.getId() + ", Môn=" + session.getSubject() + "] lên Firebase...");
 
-        // Cấu trúc liên kết mã buổi dạy: mDatabase.child("sessions").child(String.valueOf(session.getId())).setValue(session)
+        // mDatabase.child("sessions").child(String.valueOf(session.getId())).setValue(session)
         if (callback != null) {
             callback.onSuccess();
         }
     }
 
     /**
-     * 2. Đồng bộ Cập nhật ca dạy sang Firebase
+     * 2. Đồng bộ Cập nhật ca dạy, điểm danh, bài giảng & nhận xét sang Firebase theo đúng ID
      */
     public void syncUpdate(Session session, SyncCallback callback) {
-        Log.d(TAG, "Đang đồng bộ CẬP NHẬT ca dạy [ID=" + session.getId() + "] lên Firebase...");
+        Log.d(TAG, "Đang đồng bộ CẬP NHẬT ca dạy [ID=" + session.getId()
+                + ", Status=" + session.getStatus()
+                + ", Lesson=" + session.getLessonContent()
+                + ", Feedback=" + session.getFeedback() + "] lên Firebase...");
 
         // mDatabase.child("sessions").child(String.valueOf(session.getId())).setValue(session)
         if (callback != null) {

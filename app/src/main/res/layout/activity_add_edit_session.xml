@@ -252,12 +252,26 @@
 
             </LinearLayout>
 
-            <!-- 7. Lưu buổi dạy (btnSave) -->
+            <!-- Nút Điểm danh & nhận xét (btnAttendance) - Chỉ hiện khi ở chế độ sửa -->
+            <Button
+                android:id="@+id/btnAttendance"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="16dp"
+                android:backgroundTint="@color/navy_primary"
+                android:text="📋 Điểm danh &amp; nhận xét"
+                android:textAllCaps="false"
+                android:textColor="@color/white"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <!-- Nút Lưu buổi dạy (btnSave) -->
             <Button
                 android:id="@+id/btnSave"
                 android:layout_width="match_parent"
                 android:layout_height="52dp"
-                android:layout_marginTop="24dp"
+                android:layout_marginTop="12dp"
                 android:backgroundTint="@color/navy_primary"
                 android:text="Lưu buổi dạy"
                 android:textAllCaps="false"
@@ -265,7 +279,7 @@
                 android:textSize="16sp"
                 android:textStyle="bold" />
 
-            <!-- 8. Xóa buổi dạy (btnDelete) - Chỉ hiển thị khi đang sửa buổi dạy đã tồn tại -->
+            <!-- Nút Xóa buổi dạy (btnDelete) - Chỉ hiện khi ở chế độ sửa -->
             <Button
                 android:id="@+id/btnDelete"
                 style="?android:attr/borderlessButtonStyle"
