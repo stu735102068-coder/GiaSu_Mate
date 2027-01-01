@@ -18,7 +18,7 @@
             android:background="@drawable/bg_header_dashboard"
             android:paddingHorizontal="20dp"
             android:paddingTop="24dp"
-            android:paddingBottom="28dp">
+            android:paddingBottom="24dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -42,17 +42,8 @@
                     android:layout_marginTop="4dp"
                     android:text="Xin chào, Gia sư!"
                     android:textColor="@color/white"
-                    android:textSize="24sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvHeaderSubtitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:text="Chưa có thông tin buổi dạy hôm nay."
-                    android:textColor="#CBD5E1"
-                    android:textSize="13sp" />
 
             </LinearLayout>
 
@@ -99,6 +90,7 @@
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvBadgeUpcoming"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_alignParentEnd="true"
@@ -227,14 +219,14 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Chưa có dữ liệu"
+                        android:text="0"
                         android:textColor="@color/navy_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
                 </LinearLayout>
 
-                <!-- Card 2: Buổi hôm nay -->
+                <!-- Card 2: Buổi tuần này -->
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
@@ -274,7 +266,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Chưa có dữ liệu"
+                        android:text="0"
                         android:textColor="@color/navy_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -330,7 +322,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Chưa có dữ liệu"
+                        android:text="0"
                         android:textColor="@color/navy_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -377,7 +369,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="8dp"
-                        android:text="Chưa có dữ liệu"
+                        android:text="0đ"
                         android:textColor="@color/navy_primary"
                         android:textSize="16sp"
                         android:textStyle="bold" />
@@ -406,13 +398,13 @@
                     android:layout_height="wrap_content"
                     android:layout_alignParentEnd="true"
                     android:layout_centerVertical="true"
-                    android:text="Chưa có dữ liệu"
+                    android:text="0 / 0 hoàn tất"
                     android:textColor="@color/text_secondary"
                     android:textSize="12sp" />
 
             </RelativeLayout>
 
-            <!-- Card Trạng thái Công việc -->
+            <!-- Card Trạng thái & Danh sách Công việc tương tác -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -426,18 +418,17 @@
                     android:id="@+id/tvTodayStatus"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Chưa có công việc cần xử lý hôm nay."
+                    android:text="Không có công việc cần làm"
                     android:textColor="@color/text_secondary"
                     android:textSize="13sp"
-                    android:visibility="visible" />
+                    android:visibility="gone" />
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:id="@+id/layoutTasksContainer"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:text="Danh sách tự động cập nhật khi kết nối dữ liệu ở các giai đoạn tiếp theo."
-                    android:textColor="@color/text_hint"
-                    android:textSize="12sp" />
+                    android:orientation="vertical"
+                    android:visibility="visible" />
 
             </LinearLayout>
 

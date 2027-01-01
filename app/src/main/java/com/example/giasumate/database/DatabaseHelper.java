@@ -5,6 +5,7 @@ import android.content.Context;
 import android.database.Cursor;
 import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
+import android.util.Log;
 
 import com.example.giasumate.model.Homework;
 import com.example.giasumate.model.Session;
@@ -12,8 +13,13 @@ import com.example.giasumate.model.Student;
 import com.example.giasumate.model.Tuition;
 import com.example.giasumate.model.Tutor;
 
+import java.text.NumberFormat;
+import java.text.SimpleDateFormat;
 import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.Date;
 import java.util.List;
+import java.util.Locale;
 
 public class DatabaseHelper extends SQLiteOpenHelper {
 
@@ -108,21 +114,24 @@ public class DatabaseHelper extends SQLiteOpenHelper {
 
     @Override
     public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
-        if (oldVersion == 1 && newVersion >= 2) {
-            db.execSQL("ALTER TABLE " + TABLE_HOMEWORK + " ADD COLUMN feedback TEXT");
-            db.execSQL("ALTER TABLE " + TABLE_HOMEWORK + " ADD COLUMN reference_link TEXT");
-            db.execSQL("ALTER TABLE " + TABLE_HOMEWORK + " ADD COLUMN assignment_key TEXT");
-            db.execSQL("ALTER TABLE " + TABLE_HOMEWORK + " ADD COLUMN attachment_uri TEXT");
-            db.execSQL("ALTER TABLE " + TABLE_HOMEWORK + " ADD COLUMN submitted_at TEXT");
-            db.execSQL("UPDATE " + TABLE_HOMEWORK + " SET assignment_key = 'hw-' || homework_id");
-            return;
+        if (oldVersion < 2) {
+            addColumnIfNotExists(db, TABLE_HOMEWORK, "feedback", "TEXT");
+            addColumnIfNotExists(db, TABLE_HOMEWORK, "reference_link", "TEXT");
+            addColumnIfNotExists(db, TABLE_HOMEWORK, "assignment_key", "TEXT");
+            addColumnIfNotExists(db, TABLE_HOMEWORK, "attachment_uri", "TEXT");
+            addColumnIfNotExists(db, TABLE_HOMEWORK, "submitted_at", "TEXT");
+            try {
+                db.execSQL("UPDATE " + TABLE_HOMEWORK + " SET assignment_key = 'hw-' || homework_id WHERE assignment_key IS NULL");
+            } catch (Exception ignored) {}
         }
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_TUITION);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_HOMEWORK);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_SESSION);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_STUDENT);
-        db.execSQL("DROP TABLE IF EXISTS " + TABLE_TUTOR);
-        onCreate(db);
+    }
+
+    private void addColumnIfNotExists(SQLiteDatabase db, String tableName, String columnName, String columnType) {
+        try {
+            db.execSQL("ALTER TABLE " + tableName + " ADD COLUMN " + columnName + " " + columnType);
+        } catch (Exception ignored) {
+            // Cột đã tồn tại, không ném ngoại lệ
+        }
     }
 
     // ==================== DAO 1: TUTOR ====================
@@ -316,6 +325,261 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         return conflict;
     }
 
+    // --- HÀM BỔ SUNG CHO MODULE LỊCH DẠY CỦA TÙNG (com.example.giasumate.Session) ---
+
+    public List<com.example.giasumate.Session> getSessionsByDateAndStatus(int tutorId, String dateStr, String currentFilter) {
+        List<com.example.giasumate.Session> list = new ArrayList<>();
+        SQLiteDatabase db = this.getReadableDatabase();
+
+        String dbDate = convertToDbDate(dateStr);
+
+        StringBuilder query = new StringBuilder();
+        query.append("SELECT s.session_id, st.grade_subject, st.full_name, st.address, s.session_date, s.start_time, s.end_time, s.status, s.lesson_content, s.feedback ");
+        query.append("FROM ").append(TABLE_SESSION).append(" s INNER JOIN ").append(TABLE_STUDENT).append(" st ON s.student_id = st.student_id ");
+        query.append("WHERE st.tutor_id = ? AND (s.session_date = ? OR s.session_date = ?) ");
+
+        List<String> args = new ArrayList<>();
+        args.add(String.valueOf(tutorId));
+        args.add(dateStr);
+        args.add(dbDate);
+
+        if (currentFilter != null && !"Tất cả".equalsIgnoreCase(currentFilter.trim())) {
+            query.append("AND s.status = ? ");
+            args.add(currentFilter.trim());
+        }
+
+        query.append("ORDER BY s.start_time ASC");
+
+        Cursor c = db.rawQuery(query.toString(), args.toArray(new String[0]));
+        while (c.moveToNext()) {
+            list.add(new com.example.giasumate.Session(
+                    c.getInt(0),
+                    c.getString(1),
+                    c.getString(2),
+                    c.getString(3),
+                    formatDisplayDate(c.getString(4)),
+                    c.getString(5),
+                    c.getString(6),
+                    c.getString(7),
+                    c.getString(8),
+                    c.getString(9)
+            ));
+        }
+        c.close();
+        return list;
+    }
+
+    public List<com.example.giasumate.Session> getSessionsByDateAndStatus(String dateStr, String currentFilter) {
+        return getSessionsByDateAndStatus(1, dateStr, currentFilter);
+    }
+
+    public List<com.example.giasumate.Session> getSessionsByDate(String dateStr) {
+        return getSessionsByDateAndStatus(1, dateStr, "Tất cả");
+    }
+
+    public List<com.example.giasumate.Session> getSessionsByDate(int tutorId, String dateStr) {
+        return getSessionsByDateAndStatus(tutorId, dateStr, "Tất cả");
+    }
+
+    public boolean hasScheduleConflict(int tutorId, String dateStr, String startTime, String endTime, int excludeSessionId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        String dbDate = convertToDbDate(dateStr);
+        String query = "SELECT COUNT(*) FROM " + TABLE_SESSION + " s INNER JOIN " + TABLE_STUDENT +
+                " st ON s.student_id = st.student_id WHERE st.tutor_id = ? AND (s.session_date = ? OR s.session_date = ?) " +
+                "AND s.session_id != ? AND (? < s.end_time AND ? > s.start_time)";
+        Cursor c = db.rawQuery(query, new String[]{
+                String.valueOf(tutorId), dateStr, dbDate, String.valueOf(excludeSessionId), startTime, endTime
+        });
+        boolean conflict = false;
+        if (c.moveToFirst()) conflict = c.getInt(0) > 0;
+        c.close();
+        return conflict;
+    }
+
+    public boolean hasScheduleConflict(String dateStr, String startTime, String endTime, int excludeSessionId) {
+        return hasScheduleConflict(1, dateStr, startTime, endTime, excludeSessionId);
+    }
+
+    public long addSession(com.example.giasumate.Session s) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+
+        int studentId = s.getStudentId();
+        if (studentId <= 0 && s.getStudentName() != null) {
+            studentId = findStudentIdByName(s.getStudentName());
+        }
+
+        Student student = getStudentById(studentId);
+        if (student == null) {
+            Log.e("DatabaseHelper", "addSession error: student_id " + studentId + " does not exist in Student table");
+            return -1;
+        }
+
+        values.put("student_id", student.getStudent_id());
+        values.put("session_date", convertToDbDate(s.getDate()));
+        values.put("start_time", s.getStartTime());
+        values.put("end_time", s.getEndTime());
+        values.put("status", s.getStatus() != null ? s.getStatus() : "Sắp tới");
+        values.put("lesson_content", s.getLessonContent());
+        values.put("feedback", s.getFeedback());
+
+        long rowId = db.insert(TABLE_SESSION, null, values);
+        if (rowId > 0 && "Đã dạy".equalsIgnoreCase(s.getStatus())) {
+            autoUpdateTuitionForSession((int) rowId);
+        }
+        return rowId;
+    }
+
+    public int updateSession(com.example.giasumate.Session s) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+
+        int studentId = s.getStudentId();
+        if (studentId <= 0 && s.getStudentName() != null) {
+            studentId = findStudentIdByName(s.getStudentName());
+        }
+
+        Student student = getStudentById(studentId);
+        if (student != null) {
+            values.put("student_id", student.getStudent_id());
+        }
+
+        values.put("session_date", convertToDbDate(s.getDate()));
+        values.put("start_time", s.getStartTime());
+        values.put("end_time", s.getEndTime());
+        values.put("status", s.getStatus());
+        values.put("lesson_content", s.getLessonContent());
+        values.put("feedback", s.getFeedback());
+
+        int rows = db.update(TABLE_SESSION, values, "session_id = ?", new String[]{String.valueOf(s.getId())});
+        if (rows > 0) {
+            autoUpdateTuitionForSession(s.getId());
+        }
+        return rows;
+    }
+
+    public int updateSessionAttendance(int sessionId, String status, String lessonContent, String feedback) {
+        SQLiteDatabase db = this.getWritableDatabase();
+        ContentValues values = new ContentValues();
+        values.put("status", status);
+        values.put("lesson_content", lessonContent);
+        values.put("feedback", feedback);
+        int rows = db.update(TABLE_SESSION, values, "session_id = ?", new String[]{String.valueOf(sessionId)});
+        if (rows > 0) {
+            autoUpdateTuitionForSession(sessionId);
+        }
+        return rows;
+    }
+
+    public void autoUpdateTuitionForSession(int sessionId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT student_id, session_date FROM " + TABLE_SESSION + " WHERE session_id = ?",
+                new String[]{String.valueOf(sessionId)});
+        if (c != null && c.moveToFirst()) {
+            int studentId = c.getInt(0);
+            String dateStr = c.getString(1);
+            c.close();
+
+            String monthYear = formatMonthYearFromDate(dateStr);
+            if (monthYear != null && !monthYear.isEmpty()) {
+                recalculateAndSaveTuition(studentId, monthYear);
+            }
+        }
+    }
+
+    public void recalculateAndSaveTuition(int studentId, String monthYear) {
+        Student student = getStudentById(studentId);
+        if (student == null) return;
+
+        int sessionCount = countTaughtSessionsInMonth(studentId, monthYear);
+        double totalAmount = sessionCount * student.getFeePerSession();
+
+        Tuition existing = getTuitionByStudentAndMonth(studentId, monthYear);
+        if (existing != null) {
+            existing.setTotalSessions(sessionCount);
+            existing.setTotalAmount(totalAmount);
+            insertOrUpdateTuition(existing);
+        } else if (sessionCount > 0 && totalAmount > 0) {
+            Tuition newTuition = new Tuition(0, studentId, monthYear, sessionCount, totalAmount, 0, null);
+            insertOrUpdateTuition(newTuition);
+        }
+    }
+
+    private String formatMonthYearFromDate(String dateStr) {
+        if (dateStr == null || dateStr.isEmpty()) return null;
+        try {
+            if (dateStr.contains("/")) {
+                String[] parts = dateStr.split("/");
+                if (parts.length == 3) {
+                    return parts[1] + "/" + parts[2];
+                }
+            } else if (dateStr.contains("-")) {
+                String[] parts = dateStr.split("-");
+                if (parts.length == 3) {
+                    return parts[1] + "/" + parts[0];
+                }
+            }
+        } catch (Exception ignored) {}
+        return null;
+    }
+
+    public com.example.giasumate.Session getSessionById(int sessionId) {
+        SQLiteDatabase db = this.getReadableDatabase();
+        String query = "SELECT s.session_id, st.grade_subject, st.full_name, st.address, s.session_date, s.start_time, s.end_time, s.status, s.lesson_content, s.feedback " +
+                "FROM " + TABLE_SESSION + " s INNER JOIN " + TABLE_STUDENT + " st ON s.student_id = st.student_id " +
+                "WHERE s.session_id = ?";
+        Cursor c = db.rawQuery(query, new String[]{String.valueOf(sessionId)});
+        com.example.giasumate.Session session = null;
+        if (c.moveToFirst()) {
+            session = new com.example.giasumate.Session(
+                    c.getInt(0),
+                    c.getString(1),
+                    c.getString(2),
+                    c.getString(3),
+                    formatDisplayDate(c.getString(4)),
+                    c.getString(5),
+                    c.getString(6),
+                    c.getString(7),
+                    c.getString(8),
+                    c.getString(9)
+            );
+        }
+        c.close();
+        return session;
+    }
+
+    private int findStudentIdByName(String name) {
+        if (name == null || name.trim().isEmpty()) return -1;
+        SQLiteDatabase db = this.getReadableDatabase();
+        Cursor c = db.rawQuery("SELECT student_id FROM " + TABLE_STUDENT + " WHERE full_name = ? LIMIT 1", new String[]{name.trim()});
+        int id = -1;
+        if (c.moveToFirst()) {
+            id = c.getInt(0);
+        }
+        c.close();
+        return id;
+    }
+
+    private String convertToDbDate(String dateStr) {
+        if (dateStr == null || dateStr.trim().isEmpty()) return "";
+        String trimmed = dateStr.trim();
+        String[] parts = trimmed.split("/");
+        if (parts.length == 3) { // dd/MM/yyyy -> yyyy-MM-dd
+            return parts[2] + "-" + parts[1] + "-" + parts[0];
+        }
+        return trimmed;
+    }
+
+    private String formatDisplayDate(String dbDate) {
+        if (dbDate == null || dbDate.trim().isEmpty()) return "";
+        String trimmed = dbDate.trim();
+        String[] parts = trimmed.split("-");
+        if (parts.length == 3) { // yyyy-MM-dd -> dd/MM/yyyy
+            return parts[2] + "/" + parts[1] + "/" + parts[0];
+        }
+        return trimmed;
+    }
+
     // ==================== DAO 4: HOMEWORK ====================
     public long insertHomework(Homework hw) {
         SQLiteDatabase db = this.getWritableDatabase();
@@ -451,10 +715,11 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String[] parts = monthYear.split("/");
         if (parts.length != 2) return 0;
         String prefix = parts[1] + "-" + parts[0];
+        String altPrefix = parts[0] + "/" + parts[1]; // MM/YYYY
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor c = db.rawQuery("SELECT COUNT(*) FROM " + TABLE_SESSION +
-                        " WHERE student_id = ? AND status = 'Đã dạy' AND session_date LIKE ?",
-                new String[]{String.valueOf(studentId), prefix + "%"});
+                        " WHERE student_id = ? AND status = 'Đã dạy' AND (session_date LIKE ? OR session_date LIKE ?)",
+                new String[]{String.valueOf(studentId), prefix + "%", "%" + altPrefix});
         int count = 0;
         if (c.moveToFirst()) count = c.getInt(0);
         c.close();
@@ -511,70 +776,128 @@ public class DatabaseHelper extends SQLiteOpenHelper {
     }
 
     // 5. Thông tin buổi dạy sắp tới nhất của gia sư (chưa kết thúc)
-    public String[] getUpcomingSessionInfo(int tutorId, String todayDate, String currentTime) {
+    public String[] getUpcomingSessionInfo(int tutorId, String todayIso, String todayDisplay, String currentTime) {
         SQLiteDatabase db = this.getReadableDatabase();
-        String query = "SELECT st.full_name, st.grade_subject, s.session_date, s.start_time, s.end_time " +
+        String query = "SELECT st.full_name, st.grade_subject, s.session_date, s.start_time, s.end_time, s.status " +
                 "FROM " + TABLE_SESSION + " s INNER JOIN " + TABLE_STUDENT + " st ON s.student_id = st.student_id " +
-                "WHERE st.tutor_id = ? AND s.status != 'Đã dạy' " +
-                "AND (s.session_date > ? OR (s.session_date = ? AND s.end_time > ?)) " +
-                "ORDER BY s.session_date ASC, s.start_time ASC LIMIT 1";
-        Cursor c = db.rawQuery(query, new String[]{String.valueOf(tutorId), todayDate, todayDate, currentTime});
-        String[] res = null;
-        if (c.moveToFirst()) {
-            res = new String[]{
-                    c.getString(0), // full_name
-                    c.getString(1), // grade_subject
-                    c.getString(2), // session_date
-                    c.getString(3), // start_time
-                    c.getString(4)  // end_time
-            };
+                "WHERE st.tutor_id = ? AND s.status != 'Đã dạy' AND s.status != 'Đã hủy'";
+        Cursor c = db.rawQuery(query, new String[]{String.valueOf(tutorId)});
+
+        String[] nearestSession = null;
+        long minTimeDiff = Long.MAX_VALUE;
+        long nowMillis = System.currentTimeMillis();
+
+        SimpleDateFormat sdfFull = new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault());
+        SimpleDateFormat sdfDisplayFull = new SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault());
+
+        while (c != null && c.moveToNext()) {
+            String name = c.getString(0);
+            String subject = c.getString(1);
+            String dateStr = c.getString(2);
+            String start = c.getString(3);
+            String end = c.getString(4);
+
+            long endMillis = 0;
+            long startMillis = 0;
+            try {
+                if (dateStr.contains("-")) {
+                    Date endDate = sdfFull.parse(dateStr + " " + end);
+                    Date startDate = sdfFull.parse(dateStr + " " + start);
+                    if (endDate != null) endMillis = endDate.getTime();
+                    if (startDate != null) startMillis = startDate.getTime();
+                } else if (dateStr.contains("/")) {
+                    Date endDate = sdfDisplayFull.parse(dateStr + " " + end);
+                    Date startDate = sdfDisplayFull.parse(dateStr + " " + start);
+                    if (endDate != null) endMillis = endDate.getTime();
+                    if (startDate != null) startMillis = startDate.getTime();
+                }
+            } catch (Exception ignored) {}
+
+            if (endMillis > 0 && endMillis >= nowMillis) {
+                long diff = startMillis - nowMillis;
+                if (diff < minTimeDiff) {
+                    minTimeDiff = diff;
+                    boolean isToday = dateStr.equals(todayIso) || dateStr.equals(todayDisplay)
+                            || (diff >= -7200000 && diff <= 43200000 && isSameDayMillis(startMillis, nowMillis));
+                    nearestSession = new String[]{
+                            name,
+                            subject,
+                            dateStr,
+                            start,
+                            end,
+                            isToday ? "HÔM NAY" : "SẮP TỚI"
+                    };
+                }
+            }
         }
-        c.close();
-        return res;
+        if (c != null) c.close();
+        return nearestSession;
+    }
+
+    private boolean isSameDayMillis(long t1, long t2) {
+        Calendar c1 = Calendar.getInstance();
+        c1.setTimeInMillis(t1);
+        Calendar c2 = Calendar.getInstance();
+        c2.setTimeInMillis(t2);
+        return c1.get(Calendar.YEAR) == c2.get(Calendar.YEAR) &&
+               c1.get(Calendar.DAY_OF_YEAR) == c2.get(Calendar.DAY_OF_YEAR);
     }
 
     public String[] getUpcomingSessionInfo(int tutorId, String todayDate) {
-        return getUpcomingSessionInfo(tutorId, todayDate, "00:00");
+        return getUpcomingSessionInfo(tutorId, todayDate, todayDate, "00:00");
     }
 
-    // 6. Danh sách công việc hôm nay (buổi dạy hôm nay + bài tập chờ chấm / bài tập đến hạn chưa nộp)
-    public List<String> getTodayTaskList(int tutorId, String todayDate) {
+    // 6. Danh sách công việc hôm nay (buổi dạy chưa dạy hôm nay + bài tập chờ chấm + học phí chưa thu)
+    public List<String> getTodayTaskList(int tutorId, String todayIso, String todayDisplay) {
         List<String> tasks = new ArrayList<>();
         SQLiteDatabase db = this.getReadableDatabase();
 
-        // 1. Buổi dạy hôm nay
+        // 1. Buổi dạy hôm nay chưa hoàn thành (status != 'Đã dạy' và != 'Đã hủy')
         String sessionQuery = "SELECT st.full_name, st.grade_subject, s.start_time, s.end_time " +
                 "FROM " + TABLE_SESSION + " s INNER JOIN " + TABLE_STUDENT + " st ON s.student_id = st.student_id " +
-                "WHERE st.tutor_id = ? AND s.session_date = ? " +
+                "WHERE st.tutor_id = ? AND (s.session_date = ? OR s.session_date = ?) AND s.status != 'Đã dạy' AND s.status != 'Đã hủy' " +
                 "ORDER BY s.start_time ASC";
-        Cursor cs = db.rawQuery(sessionQuery, new String[]{String.valueOf(tutorId), todayDate});
-        while (cs.moveToNext()) {
+        Cursor cs = db.rawQuery(sessionQuery, new String[]{String.valueOf(tutorId), todayIso, todayDisplay});
+        while (cs != null && cs.moveToNext()) {
             String name = cs.getString(0);
             String subject = cs.getString(1);
             String start = cs.getString(2);
             String end = cs.getString(3);
             tasks.add("Dạy lớp " + subject + " - " + name + " (" + start + " - " + end + ")");
         }
-        cs.close();
+        if (cs != null) cs.close();
 
-        // 2. Bài tập chờ chấm hoặc hạn hôm nay (Phân biệt Chấm bài vs Hạn nộp bài)
-        String hwQuery = "SELECT h.title, st.full_name, h.status FROM " + TABLE_HOMEWORK + " h INNER JOIN " + TABLE_STUDENT +
-                " st ON h.student_id = st.student_id WHERE st.tutor_id = ? AND (h.status = 'Chờ chấm' OR (h.status = 'Chưa nộp' AND h.deadline = ?))";
-        Cursor ch = db.rawQuery(hwQuery, new String[]{String.valueOf(tutorId), todayDate});
-        while (ch.moveToNext()) {
+        // 2. Bài tập đang chờ chấm
+        String hwQuery = "SELECT h.title, st.full_name FROM " + TABLE_HOMEWORK + " h INNER JOIN " + TABLE_STUDENT +
+                " st ON h.student_id = st.student_id WHERE st.tutor_id = ? AND h.status = 'Chờ chấm'";
+        Cursor ch = db.rawQuery(hwQuery, new String[]{String.valueOf(tutorId)});
+        while (ch != null && ch.moveToNext()) {
             String title = ch.getString(0);
             String name = ch.getString(1);
-            String status = ch.getString(2);
-            if ("Chờ chấm".equals(status)) {
-                tasks.add("Chấm bài: " + title + " của " + name);
-            } else {
-                tasks.add("Hạn nộp bài: " + title + " của " + name);
-            }
+            tasks.add("Chấm bài: " + title + " của " + name);
         }
-        ch.close();
+        if (ch != null) ch.close();
+
+        // 3. Học phí chưa thu
+        String tQuery = "SELECT t.month_year, st.full_name, t.total_amount FROM " + TABLE_TUITION + " t INNER JOIN " + TABLE_STUDENT +
+                " st ON t.student_id = st.student_id WHERE st.tutor_id = ? AND t.is_paid = 0 AND t.total_amount > 0";
+        Cursor ct = db.rawQuery(tQuery, new String[]{String.valueOf(tutorId)});
+        NumberFormat nf = NumberFormat.getInstance(new Locale("vi", "VN"));
+        while (ct != null && ct.moveToNext()) {
+            String monthYear = ct.getString(0);
+            String name = ct.getString(1);
+            double amount = ct.getDouble(2);
+            tasks.add("Thu học phí kỳ " + monthYear + " của " + name + " (" + nf.format(Math.round(amount)) + "đ)");
+        }
+        if (ct != null) ct.close();
 
         return tasks;
     }
+
+    public List<String> getTodayTaskList(int tutorId, String todayDate) {
+        return getTodayTaskList(tutorId, todayDate, todayDate);
+    }
+
     public Tuition getTuitionByStudentAndMonth(int studentId, String monthYear) {
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor c = db.rawQuery(
@@ -597,13 +920,14 @@ public class DatabaseHelper extends SQLiteOpenHelper {
         String[] parts = monthYear.split("/");
         if (parts.length != 2) return list;
         String prefix = parts[1] + "-" + parts[0]; // YYYY-MM
+        String altPrefix = parts[0] + "/" + parts[1]; // MM/YYYY
 
         SQLiteDatabase db = this.getReadableDatabase();
         Cursor c = db.rawQuery(
                 "SELECT * FROM " + TABLE_SESSION +
-                        " WHERE student_id = ? AND status = 'Đã dạy' AND session_date LIKE ? " +
+                        " WHERE student_id = ? AND status = 'Đã dạy' AND (session_date LIKE ? OR session_date LIKE ?) " +
                         "ORDER BY session_date ASC, start_time ASC",
-                new String[]{String.valueOf(studentId), prefix + "%"}
+                new String[]{String.valueOf(studentId), prefix + "%", "%" + altPrefix}
         );
         while (c.moveToNext()) {
             list.add(new Session(

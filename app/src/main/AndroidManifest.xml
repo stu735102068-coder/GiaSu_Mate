@@ -53,7 +53,7 @@
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
 
-        <!-- Danh sách học sinh -->
+        <!-- Danh sách học sinh (GSM-05) -->
         <activity
             android:name=".activity.StudentListActivity"
             android:exported="false" />
@@ -66,6 +66,17 @@
         <activity
             android:name=".activity.StudentDetailActivity"
             android:exported="false" />
+
+        <!-- Quản lý Lịch dạy (GSM-08-10) -->
+        <activity
+            android:name=".ScheduleActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".AddEditSessionActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Quản lý Bài tập (GSM-11-13) -->
         <activity

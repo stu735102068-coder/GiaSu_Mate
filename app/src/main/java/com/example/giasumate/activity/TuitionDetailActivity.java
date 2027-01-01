@@ -421,19 +421,22 @@ public class TuitionDetailActivity extends AppCompatActivity {
             return;
         }
 
-        String subject = "[GiaSư Mate] Phiếu học phí tháng " + monthYear + " – " + currentStudent.getFullName();
+        String emailRecipient = parentEmail.trim();
+        String subject = "Phiếu học phí tháng " + monthYear + " – " + currentStudent.getFullName();
 
         String body = "Kính gửi phụ huynh học sinh " + currentStudent.getFullName() + ",\n\n"
                 + "Gia sư xin gửi phiếu học phí tháng " + monthYear + " của học sinh " + currentStudent.getFullName()
                 + " (Lớp/Môn: " + currentStudent.getGradeSubject() + ").\n\n"
                 + "Phụ huynh vui lòng xem phiếu học phí đính kèm để theo dõi chi tiết các buổi học, tổng học phí và thông tin thanh toán.\n\n"
-                + "Trân trọng cảm ơn phụ huynh!";
+                + "Trân trọng cảm ơn phụ huynh!\n"
+                + "GiaSư Mate";
 
         Uri pngUri = FileProvider.getUriForFile(this, getPackageName() + ".fileprovider", receiptPng);
 
         Intent intent = new Intent(Intent.ACTION_SEND);
         intent.setType("image/png");
-        intent.putExtra(Intent.EXTRA_EMAIL, new String[]{parentEmail.trim()});
+        intent.putExtra(Intent.EXTRA_EMAIL, new String[]{emailRecipient});
+        intent.putExtra("address", emailRecipient);
         intent.putExtra(Intent.EXTRA_SUBJECT, subject);
         intent.putExtra(Intent.EXTRA_TEXT, body);
         intent.putExtra(Intent.EXTRA_STREAM, pngUri);
