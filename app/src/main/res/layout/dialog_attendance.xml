@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- Tiêu đề hộp thoại -->
+        <TextView
+            android:id="@+id/tvAttendanceTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Cập nhật trạng thái buổi học"
+            android:textColor="@color/navy_text"
+            android:textSize="18sp"
+            android:textStyle="bold" />
+
+        <!-- 1. Trạng thái buổi dạy (rgStatus, rbCompleted, rbMakeup) -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:text="Trạng thái buổi học:"
+            android:textColor="@color/gray_subtitle"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <RadioGroup
+            android:id="@+id/rgStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rbCompleted"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:checked="true"
+                android:text="Đã dạy"
+                android:textColor="@color/navy_text"
+                android:textSize="14sp" />
+
+            <RadioButton
+                android:id="@+id/rbMakeup"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Nghỉ bù"
+                android:textColor="@color/navy_text"
+                android:textSize="14sp" />
+        </RadioGroup>
+
+        <!-- 2. Phần dành cho Đã dạy (layoutLessonSection) -->
+        <LinearLayout
+            android:id="@+id/layoutLessonSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="visible">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="Nội dung bài giảng (*):"
+                android:textColor="@color/gray_subtitle"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/edtLessonContent"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_card_white"
+                android:gravity="top|start"
+                android:hint="Nhập nội dung kiến thức đã dạy..."
+                android:inputType="textMultiLine"
+                android:padding="10dp"
+                android:textColor="@color/navy_text"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Nhận xét học sinh:"
+                android:textColor="@color/gray_subtitle"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/edtFeedback"
+                android:layout_width="match_parent"
+                android:layout_height="72dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_card_white"
+                android:gravity="top|start"
+                android:hint="Nhập nhận xét mức độ tiếp thu..."
+                android:inputType="textMultiLine"
+                android:padding="10dp"
+                android:textColor="@color/navy_text"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <!-- 3. Phần dành cho Nghỉ bù (layoutMakeupSection) -->
+        <LinearLayout
+            android:id="@+id/layoutMakeupSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:text="Lý do nghỉ bù:"
+                android:textColor="@color/gray_subtitle"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <Spinner
+                android:id="@+id/spReason"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_card_white"
+                android:paddingStart="10dp"
+                android:paddingEnd="10dp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:text="Ghi chú thêm:"
+                android:textColor="@color/gray_subtitle"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/edtReason"
+                android:layout_width="match_parent"
+                android:layout_height="64dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_card_white"
+                android:gravity="top|start"
+                android:hint="Nhập chi tiết ghi chú lý do nghỉ (nếu có)..."
+                android:inputType="textMultiLine"
+                android:padding="10dp"
+                android:textColor="@color/navy_text"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+    </LinearLayout>
+</ScrollView>

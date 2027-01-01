@@ -10,7 +10,7 @@ import com.example.giasumate.activity.LoginActivity;
 import com.example.giasumate.database.DatabaseHelper;
 import com.example.giasumate.fragment.DashboardFragment;
 import com.example.giasumate.fragment.HomeworkFragment;
-import com.example.giasumate.fragment.PlaceholderFragment;
+import com.example.giasumate.fragment.ScheduleFragment;
 import com.example.giasumate.fragment.StudentListFragment;
 import com.example.giasumate.fragment.TuitionFragment;
 import com.example.giasumate.model.Tutor;
@@ -58,11 +58,7 @@ public class MainActivity extends AppCompatActivity {
             } else if (itemId == R.id.nav_students) {
                 selectedFragment = new StudentListFragment();
             } else if (itemId == R.id.nav_schedule) {
-                selectedFragment = PlaceholderFragment.newInstance(
-                        "Quản lý Lịch dạy",
-                        "Tính năng đang được phát triển theo kế hoạch GSM-06.",
-                        R.drawable.ic_nav_calendar
-                );
+                selectedFragment = new ScheduleFragment();
             } else if (itemId == R.id.nav_homework) {
                 selectedFragment = new HomeworkFragment();
             } else if (itemId == R.id.nav_tuition) {

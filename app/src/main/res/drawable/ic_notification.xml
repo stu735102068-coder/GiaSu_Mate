@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- Biểu tượng cuốn sách đơn sắc màu trắng với nền trong suốt cho Notification thanh trạng thái -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M3,4c0,-1.1 0.9,-2 2,-2h5c1.8,0 3.2,1.4 3.2,3.2v12.8c-1.2,-0.8 -2.6,-1.2 -4.2,-1.2H5c-1.1,0 -2,-0.9 -2,-2V4z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M21,4c0,-1.1 -0.9,-2 -2,-2h-5c-1.8,0 -3.2,1.4 -3.2,3.2v12.8c1.2,-0.8 2.6,-1.2 4.2,-1.2h5c1.1,0 2,-0.9 2,-2V4z" />
+</vector>
